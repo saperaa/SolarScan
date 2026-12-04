@@ -338,7 +338,6 @@ def flatten_background(img, ksize):
     return np.clip(result, 0, 255).astype(np.uint8)
 
 
-
 def gamma(img, gamma):
     """Config-facing alias for :func:`gamma_correction`."""
     return gamma_correction(img, gamma)
