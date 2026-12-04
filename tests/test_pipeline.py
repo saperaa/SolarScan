@@ -11,6 +11,7 @@ from src.pipeline import (
     connected_components,
     measure_regions,
     run,
+    scale_config,
 )
 
 
@@ -168,7 +169,116 @@ def test_run_reads_baseline_yaml_configs():
         assert run(img, config).boxes == fn(img).boxes
 
 
-def test_run_rejects_unwired_stages():
-    with pytest.raises(NotImplementedError):
-        run(_synthetic_cell(), {"enhancement": [{"op": "gamma"}],
-                                "segmentation": {"method": "otsu"}})
+def test_run_rejects_unknown_operations_and_missing_parameters():
+    img = _synthetic_cell()
+    with pytest.raises(ValueError, match="unknown enhancement operation"):
+        run(img, {"enhancement": [{"op": "sharpen_magic"}],
+                  "segmentation": {"method": "otsu"}})
+    with pytest.raises(ValueError, match="needs 'gamma'"):
+        run(img, {"enhancement": [{"op": "gamma"}], "segmentation": {"method": "otsu"}})
+    with pytest.raises(ValueError, match="unsupported segmentation"):
+        run(img, {"segmentation": {"method": "magic"}})
+
+
+# --- Phase 3: stage wiring and image-size scaling ---------------------------------------
+
+def _crack_cell(size):
+    """Bright cell with a dark horizontal crack and a dark blob, both relative to size."""
+    img = np.full((size, size), 190, dtype=np.uint8)
+    y, x0, x1 = size // 3, size // 5, size // 2
+    img[y - size // 128:y + size // 128 + 1, x0:x1] = 60
+    c = (2 * size) // 3
+    img[c:c + size // 16, c:c + size // 16] = 40
+    return img
+
+
+def test_enhancement_restoration_frequency_stages_run_and_are_recorded():
+    config = {
+        "enhancement": [{"op": "contrast_stretch", "low_pct": 1, "high_pct": 99},
+                        {"op": "gamma", "gamma": 0.9}],
+        "restoration": [{"op": "median", "size": 3}],
+        "frequency": [{"op": "lowpass", "kind": "gaussian", "d0": 40}],
+        "segmentation": {"method": "otsu"},
+        "morphology": [{"op": "opening", "shape": "square", "size": 3}],
+        "measurement": {"min_area": 20},
+    }
+    result = run(_crack_cell(128), config)
+    assert list(result.stages)[:3] == ["enhancement", "restoration", "frequency"]
+    for stage in ("enhancement", "restoration", "frequency"):
+        assert result.stages[stage].dtype == np.uint8
+        assert stage in result.timings_s
+    assert result.count >= 1
+
+
+@pytest.mark.parametrize("name", ["pipeline_a", "pipeline_b", "pipeline_c"])
+def test_pipeline_configs_run_end_to_end(name):
+    import yaml
+
+    with open(f"configs/{name}.yaml", encoding="utf-8") as fh:
+        config = yaml.safe_load(fh)
+    result = run(_crack_cell(256), config)
+    assert result.mask.dtype == bool and result.mask.shape == (256, 256)
+    assert result.decision in ("ok", "defective")
+
+
+@pytest.mark.parametrize("method", ["sobel", "prewitt", "roberts", "lines", "log"])
+def test_edge_based_segmentation_methods(method):
+    config = {"segmentation": {"method": method, "sigma": 1.5},
+              "morphology": [{"op": "closing", "shape": "square", "size": 3}],
+              "measurement": {"min_area": 5}}
+    result = run(_crack_cell(128), config)
+    assert result.count >= 1
+    crack_row = 128 // 3
+    assert result.mask[crack_row - 3:crack_row + 4, 30:60].any()
+
+
+def test_exclude_busbars_removes_long_straight_lines():
+    img = np.full((200, 200), 190, dtype=np.uint8)
+    img[98:102, :] = 50                       # busbar across the whole cell
+    img[30:34, 60:90] = 50                    # short crack
+    seg = {"method": "otsu"}
+    with_bars = run(img, {"segmentation": seg})
+    without = run(img, {"segmentation": {**seg, "exclude_busbars": True}})
+    assert with_bars.count == 2
+    assert without.boxes == [(60, 30, 89, 33)]
+
+
+def test_scale_config_scales_pixel_parameters_and_keeps_windows_odd():
+    config = {
+        "reference_width": 1024,
+        "enhancement": [{"op": "gaussian", "ksize": 5, "sigma": 1.0},
+                        {"op": "flatten_background", "ksize": 101}],
+        "segmentation": {"method": "adaptive", "block_size": 51, "c": 5},
+        "morphology": [{"op": "opening", "shape": "disk", "size": 3}],
+        "measurement": {"min_area": 30, "max_aspect": 25},
+    }
+    half = scale_config(config, 512)
+    assert half["enhancement"][0] == {"op": "gaussian", "ksize": 3, "sigma": 0.5}
+    assert half["enhancement"][1]["ksize"] == 51
+    assert half["segmentation"]["block_size"] == 25
+    assert half["segmentation"]["c"] == 5                 # intensity offset: not scaled
+    assert half["morphology"][0]["size"] == 3             # never below 3
+    assert half["measurement"] == {"min_area": 8, "max_aspect": 25}
+    assert scale_config(config, 1024) == config            # reference size: unchanged
+    assert config["segmentation"]["block_size"] == 51      # input not modified
+
+
+def test_scale_config_leaves_baselines_alone():
+    from src.pipeline import BASELINE_SIMPLE
+
+    assert scale_config(BASELINE_SIMPLE, 512) == BASELINE_SIMPLE
+
+
+def test_same_cell_at_512_and_1024_gives_the_same_relative_result():
+    config = {
+        "reference_width": 1024,
+        "segmentation": {"method": "adaptive", "block_size": 101, "c": 20},
+        "morphology": [{"op": "opening", "shape": "square", "size": 5}],
+        "measurement": {"min_area": 200},
+    }
+    small = run(_crack_cell(512), config)
+    large = run(_crack_cell(1024), config)
+    assert small.count == large.count >= 1
+    for (a, b) in zip(small.boxes, large.boxes):
+        assert np.allclose(np.array(a) * 2, b, atol=4)
+    assert small.area_pct == pytest.approx(large.area_pct, rel=0.15)

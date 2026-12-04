@@ -5,7 +5,23 @@ import numpy as np
 import pytest
 from skimage.filters import threshold_otsu
 
-from src.segmentation import adaptive_threshold, otsu_threshold, threshold_mask
+from src.segmentation import (
+    adaptive_threshold,
+    busbar_mask,
+    correlate2d,
+    edge_mask,
+    hough_lines,
+    laplacian,
+    line_response,
+    log_filter,
+    otsu_threshold,
+    prewitt_magnitude,
+    roberts_magnitude,
+    sobel_gradients,
+    sobel_magnitude,
+    threshold_mask,
+    zero_crossings,
+)
 
 
 def test_otsu_hand_worked_4x4():
@@ -108,3 +124,132 @@ def test_rejects_bad_images(bad):
 def test_adaptive_rejects_even_block():
     with pytest.raises(ValueError):
         adaptive_threshold(np.zeros((5, 5), np.uint8), 4, 0)
+
+
+# --- Phase 3: edges, lines, busbars -----------------------------------------------------
+
+BORDERS = [
+    ("reflect", cv2.BORDER_REFLECT_101),
+    ("replicate", cv2.BORDER_REPLICATE),
+    ("zero", cv2.BORDER_CONSTANT),
+]
+
+
+def test_sobel_hand_worked_vertical_edge():
+    # 3x3 image, right column bright:   0 0 100 / 0 0 100 / 0 0 100
+    # Gx at the centre = (-1*0 + 1*100) + (-2*0 + 2*100) + (-1*0 + 1*100) = 400
+    # Gy at the centre = 0 (every row is the same), so magnitude = 400.
+    img = np.tile(np.array([0, 0, 100], dtype=np.uint8), (3, 1))
+    gx, gy = sobel_gradients(img, "replicate")
+    assert gx[1, 1] == 400 and gy[1, 1] == 0
+    assert sobel_magnitude(img, "replicate")[1, 1] == pytest.approx(400.0)
+
+
+def test_sobel_hand_worked_diagonal():
+    # Single bright pixel 90 at the top-left of a 3x3 zero image, zero border.
+    # Centre: Gx = -1*90 = -90, Gy = -1*90 = -90 -> magnitude = 90 * sqrt(2) = 127.28
+    img = np.zeros((3, 3), dtype=np.uint8)
+    img[0, 0] = 90
+    assert sobel_magnitude(img, "zero")[1, 1] == pytest.approx(90 * np.sqrt(2))
+
+
+@pytest.mark.parametrize(("border", "cv_border"), BORDERS)
+def test_sobel_matches_opencv(border, cv_border):
+    img = np.random.default_rng(3).integers(0, 256, (37, 52), dtype=np.uint8)
+    gx, gy = sobel_gradients(img, border)
+    np.testing.assert_allclose(gx, cv2.Sobel(img, cv2.CV_64F, 1, 0, borderType=cv_border))
+    np.testing.assert_allclose(gy, cv2.Sobel(img, cv2.CV_64F, 0, 1, borderType=cv_border))
+    expected = np.hypot(cv2.Sobel(img, cv2.CV_64F, 1, 0, borderType=cv_border),
+                        cv2.Sobel(img, cv2.CV_64F, 0, 1, borderType=cv_border))
+    np.testing.assert_allclose(sobel_magnitude(img, border), expected)
+
+
+@pytest.mark.parametrize(("border", "cv_border"), BORDERS)
+@pytest.mark.parametrize("shape", [(3, 3), (2, 2), (5, 4), (1, 7)])
+def test_correlate2d_matches_filter2d(border, cv_border, shape):
+    rng = np.random.default_rng(sum(shape))
+    img = rng.integers(0, 256, (30, 41), dtype=np.uint8)
+    kernel = rng.normal(size=shape)
+    expected = cv2.filter2D(img.astype(np.float64), -1, kernel, borderType=cv_border)
+    np.testing.assert_allclose(correlate2d(img, kernel, border), expected, atol=1e-9)
+
+
+@pytest.mark.parametrize(("border", "cv_border"), BORDERS)
+def test_laplacian_matches_opencv(border, cv_border):
+    img = np.random.default_rng(5).integers(0, 256, (25, 30), dtype=np.uint8)
+    expected = cv2.Laplacian(img, cv2.CV_64F, ksize=1, borderType=cv_border)
+    np.testing.assert_allclose(laplacian(img, border), expected)
+
+
+def test_prewitt_and_roberts_find_a_step_edge():
+    img = np.zeros((10, 10), dtype=np.uint8)
+    img[:, 5:] = 200
+    for fn in (prewitt_magnitude, roberts_magnitude, sobel_magnitude):
+        m = fn(img)
+        assert (m[:, 4:6].max(axis=1) > 0).all()     # every row responds at the edge
+        assert m[:, :3].max() == 0 and m[:, 7:].max() == 0   # flat areas are zero
+
+
+def test_log_peaks_on_a_thin_dark_line_and_zero_crossings_outline_it():
+    img = np.full((40, 40), 200, dtype=np.uint8)
+    img[:, 19:21] = 40                               # 2-px dark vertical crack
+    r = log_filter(img, sigma=1.5)
+    assert r[:, 19:21].mean() > 0                    # dark line -> positive LoG
+    assert np.argmax(r[20]) in (19, 20)
+    zc = zero_crossings(r, min_jump=1.0)
+    assert zc[:, 15:25].any() and not zc[:, :10].any()
+
+
+def test_edge_mask_otsu_and_fixed_threshold():
+    m = np.zeros((10, 10))
+    m[4:6] = 500.0
+    np.testing.assert_array_equal(edge_mask(m), m > 0)
+    np.testing.assert_array_equal(edge_mask(m, threshold=100), m > 100)
+    assert not edge_mask(np.zeros((4, 4))).any()
+
+
+def test_line_response_finds_dark_lines_in_all_directions():
+    base = np.full((21, 21), 180, dtype=np.uint8)
+    cases = {
+        "horizontal": (np.s_[10, :], (10, 10)),
+        "vertical": (np.s_[:, 10], (10, 10)),
+    }
+    for _, (sl, centre) in cases.items():
+        img = base.copy()
+        img[sl] = 60
+        r = line_response(img)
+        assert r[centre] == r.max() > 0
+    diag = base.copy()
+    np.fill_diagonal(diag, 60)
+    assert line_response(diag)[10, 10] == line_response(diag).max()
+    assert line_response(base).max() == 0           # flat image: no lines
+
+
+def _cell_with_busbars(size=200):
+    img = np.full((size, size), 190, dtype=np.uint8)
+    for y in (size // 4, size // 2, 3 * size // 4):
+        img[y - 2:y + 2, :] = 50                     # three horizontal busbars
+    img[30:34, 60:90] = 50                           # one short crack, not a busbar
+    return img
+
+
+def test_hough_lines_finds_long_horizontal_segments():
+    img = _cell_with_busbars()
+    segments = hough_lines(img < 100, min_length=150)
+    assert segments
+    # Busbars are 4 px thick, so a segment may tilt by up to 3 px (about 1 degree)
+    # inside a band; anything steeper would be wrong.
+    assert all(abs(y1 - y2) <= 3 for _, y1, _, y2 in segments)
+
+
+def test_busbar_mask_covers_busbars_but_not_the_crack():
+    img = _cell_with_busbars()
+    mask = busbar_mask(img)
+    assert mask.dtype == bool
+    for y in (50, 100, 150):
+        assert mask[y, 20:180].mean() > 0.9
+    assert not mask[31, 60:90].any()
+
+
+def test_busbar_mask_empty_on_a_clean_cell():
+    assert not busbar_mask(np.full((100, 100), 190, dtype=np.uint8)).any()
