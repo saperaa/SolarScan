@@ -419,3 +419,43 @@ def test_convolve2d_mean_kernel_hand_worked():
 
     assert result[1, 1] == pytest.approx(50.0)
     assert result[0, 0] == pytest.approx(120 / 9)
+
+
+def test_convolve2d_kernel_position_vectorization_matches_reference():
+    rng = np.random.default_rng(42)
+    image = rng.integers(0, 256, size=(37, 41), dtype=np.uint8)
+    kernel = rng.normal(size=(5, 3))
+    result = convolve2d(image, kernel, "reflect")
+    expected = cv2.filter2D(
+        image.astype(np.float64), cv2.CV_64F, np.flip(kernel),
+        borderType=cv2.BORDER_REFLECT_101
+    )
+    np.testing.assert_allclose(result, expected, rtol=1e-12, atol=1e-9)
+
+
+def test_convolve2d_rejects_empty_or_even_kernel():
+    image = np.ones((3, 3), dtype=np.uint8)
+    with pytest.raises(ValueError):
+        convolve2d(image, np.empty((0, 3)), "zero")
+    with pytest.raises(ValueError):
+        convolve2d(image, np.ones((2, 3)), "zero")
+
+
+def test_config_facing_enhancement_keyword_interfaces():
+    from src.enhancement import gamma, gaussian
+
+    image = np.full((9, 9), 100, dtype=np.uint8)
+    assert gamma(image, gamma=1.0).dtype == np.uint8
+    assert gaussian(image, ksize=3, sigma=1.0).dtype == np.uint8
+    assert contrast_stretch(image, low_pct=1, high_pct=99).dtype == np.uint8
+    assert flatten_background(image, ksize=3).dtype == np.uint8
+
+
+def test_convolve2d_1024_timing_smoke():
+    # This is a correctness/smoke test, not a machine-dependent speed assertion.
+    image = np.arange(1024 * 1024, dtype=np.uint8).reshape(1024, 1024)
+    kernel = np.ones((5, 5), dtype=np.float64) / 25
+    result = convolve2d(image, kernel, "reflect")
+    assert result.shape == image.shape
+    assert result.dtype == np.float64
+    assert np.isfinite(result).all()
