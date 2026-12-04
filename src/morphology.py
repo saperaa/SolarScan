@@ -1,9 +1,9 @@
 """Binary morphology for defect-candidate masks."""
 
+from collections import deque
 from collections.abc import Mapping, Sequence
 from typing import Any, Literal
 
-import cv2
 import numpy as np
 
 StructuringShape = Literal["square", "disk"]
@@ -107,12 +107,40 @@ def closing(
 def fill_holes(mask: np.ndarray) -> np.ndarray:
     """Fill 4-connected background regions that do not touch the image border."""
     mask = _validate_mask(mask)
-    background = np.pad(~mask, 1, mode="constant", constant_values=True).astype(
-        np.uint8
-    )
-    cv2.floodFill(background, None, (0, 0), 2, flags=4)
-    holes = background[1:-1, 1:-1] == 1
-    return mask | holes
+    background = ~mask
+    exterior = np.zeros_like(mask)
+    height, width = mask.shape
+    queue = deque()
+
+    for column in range(width):
+        for row in (0, height - 1):
+            if background[row, column] and not exterior[row, column]:
+                exterior[row, column] = True
+                queue.append((row, column))
+    for row in range(height):
+        for column in (0, width - 1):
+            if background[row, column] and not exterior[row, column]:
+                exterior[row, column] = True
+                queue.append((row, column))
+
+    while queue:
+        row, column = queue.popleft()
+        for neighbor_row, neighbor_column in (
+            (row - 1, column),
+            (row + 1, column),
+            (row, column - 1),
+            (row, column + 1),
+        ):
+            if (
+                0 <= neighbor_row < height
+                and 0 <= neighbor_column < width
+                and background[neighbor_row, neighbor_column]
+                and not exterior[neighbor_row, neighbor_column]
+            ):
+                exterior[neighbor_row, neighbor_column] = True
+                queue.append((neighbor_row, neighbor_column))
+
+    return mask | (background & ~exterior)
 
 
 def apply_operations(

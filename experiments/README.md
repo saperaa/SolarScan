@@ -24,6 +24,18 @@ commit only the log rows.
 
 - Restoration PSNR per noise type: `python -m src.psnr_study --out experiments/psnr_<name>.csv`.
   Synthetic runs are dry runs only; log real dev-set runs in `experiment_log.csv`.
+- Structuring-element opening study (seeded sample of 20 dev images):
+
+  ```
+  python -m src.morphology_study --image-dir <trainval JPEGImages> \
+      --annotation-dir <trainval Annotations> --sample-size 20 --seed 0 \
+      --author <github-username>
+  ```
+
+  This evaluates `baseline_simple` with square/disk openings at sizes 3, 5, and 7, and
+  appends the metrics to `experiment_log.csv`. `src.evaluate` also accepts `--limit N`
+  for quick deterministic checks. The 20-image run is a smoke test; use the full dev set
+  for Phase 4 conclusions.
 
 ## Dev baseline results (26 Nov 2026)
 

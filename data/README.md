@@ -7,8 +7,7 @@ data/
 ├── raw/PVEL-AD/          # extracted images (git-ignored)
 │   └── PVELAD/EL2021/
 │       ├── trainval/JPEGImages/, trainval/Annotations/
-│       └── test/JPEGImages/
-├── raw/PVEL-AD-test-annotations/test/  # XMLs distributed separately
+│       └── test/JPEGImages/, test/Annotations/
 └── splits/               # committed: dev.txt and test.txt (image IDs), created in Week 10
 ```
 
@@ -17,9 +16,10 @@ data/
 Access requires a hand-signed request form with institutional emails; see
 [`docs/dataset_card.md`](../docs/dataset_card.md#access-procedure-action-for-the-team-lead).
 After access is granted, download from the link the authors send and extract the images into
-`data/raw/PVEL-AD/`. The current test XML download is separate from the test JPEG directory;
-keep it under `data/raw/PVEL-AD-test-annotations/` or pass its location to the evaluator.
-Check the folder names above against future archives and update this file if they differ.
+`data/raw/PVEL-AD/`. The main image archive ships `test/Annotations/` empty. The authors
+provide test labels separately as `test_annotation.rar`; extract its XML files into
+`PVELAD/EL2021/test/Annotations/` alongside the test JPEGs. Keep this archive separate from
+the repository: raw images and annotations are git-ignored.
 
 ## Splits
 
@@ -29,8 +29,8 @@ selection for a stable diff. It must not be regenerated.
 
 Use `src.data.save_split(dev_ids, test_ids, out_dir)` to write one ID per line in sorted order
 and return the SHA-256 of the exact `test.txt` bytes. It refuses to overwrite an existing
-manifest. The held-out sample in `test.txt` comes from the separate external test set; fix its
-size and seed before final evaluation. Never use test results for tuning.
+manifest. Both manifests are locked; do not regenerate them. Never use test results for tuning,
+and do not open test images or labels before the single final run in Phase 5.
 
 | File | Source | SHA-256 | Count | Created |
 |------|--------|---------|------:|---------|
@@ -44,7 +44,6 @@ python -m src.lock_test_split --image-dir <external test JPEGImages> \
     --annotation-dir <external test XMLs> --size 1000 --seed 0
 ```
 
-It samples 1,000 IDs that have both an image and an XML (seeded), writes `test.txt` next to
-the existing `dev.txt` and prints the SHA-256 to copy into the table above. It never opens a
-test image. If a test ID has the same name as a dev ID, it stops with "must be disjoint";
-tell the Tech Lead rather than renaming files.
+This was run once against the 19,150 external test image/XML pairs to create the locked
+manifest above. Do not rerun it or overwrite `test.txt`. The split command samples filenames;
+it does not open image pixels or annotation contents.

@@ -7,7 +7,12 @@ import cv2
 import numpy as np
 import pytest
 
-from src.evaluate import evaluate_dataset, read_ids_file, write_evaluation
+from src.evaluate import (
+    evaluate_dataset,
+    main,
+    read_ids_file,
+    write_evaluation,
+)
 from src.pipeline import PipelineResult
 
 
@@ -90,6 +95,59 @@ def test_evaluate_dataset_can_select_ids_from_matching_directories(tmp_path):
     assert summary.records[0].image_id == "cell"
     assert summary.records[0].box_union_iou == 0.0
     assert summary.records[0].count_error == 1
+
+
+def test_evaluate_dataset_limit_applies_to_selected_id_order(tmp_path):
+    image_dir, annotation_dir = _make_dataset(tmp_path)
+    image = np.zeros((4, 4), dtype=np.uint8)
+    assert cv2.imwrite(str(image_dir / "cell-b.png"), image)
+    _write_annotation(annotation_dir / "cell-b.xml")
+    _write_annotation(annotation_dir / "cell.xml")
+
+    summary = evaluate_dataset(
+        image_dir,
+        annotation_dir,
+        {},
+        ids=["cell-b", "cell"],
+        limit=1,
+        pipeline_runner=lambda source, config: PipelineResult(
+            mask=np.zeros(source.shape, dtype=bool),
+            boxes=[],
+        ),
+    )
+
+    assert summary.image_count == 1
+    assert [record.image_id for record in summary.records] == ["cell-b"]
+
+
+@pytest.mark.parametrize("limit", [0, -1, True, 1.5])
+def test_evaluate_dataset_rejects_invalid_limit(tmp_path, limit):
+    image_dir, annotation_dir = _make_dataset(tmp_path)
+
+    with pytest.raises(ValueError, match="limit"):
+        evaluate_dataset(image_dir, annotation_dir, {}, limit=limit)
+
+
+def test_evaluate_cli_accepts_limit(tmp_path):
+    image_dir, annotation_dir = _make_dataset(tmp_path)
+    assert cv2.imwrite(
+        str(image_dir / "cell-b.png"), np.full((4, 4), 200, dtype=np.uint8)
+    )
+    _write_annotation(annotation_dir / "cell-b.xml")
+    output_dir = tmp_path / "output"
+
+    assert main(
+        [
+            "--image-dir", str(image_dir),
+            "--annotation-dir", str(annotation_dir),
+            "--config", "configs/baseline_trivial.yaml",
+            "--limit", "1",
+            "--output-dir", str(output_dir),
+        ]
+    ) == 0
+
+    saved = json.loads((output_dir / "summary.json").read_text(encoding="utf-8"))
+    assert saved["image_count"] == 1
 
 
 def test_evaluate_dataset_handles_clean_images_with_no_predictions(tmp_path):
