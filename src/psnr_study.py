@@ -44,7 +44,13 @@ FILTERS = {
     "alpha_trimmed_d2": restoration.alpha_trimmed_mean,
 }
 
+DEV_IDS_NAME = "dev.txt"
 IMAGE_SUFFIXES = (".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff")
+
+# PSNR is infinite when a filter returns the clean image exactly (MSE = 0).
+# Per-image values are capped here before averaging so one such image cannot
+# turn a whole mean into inf.
+PSNR_CAP_DB = 100.0
 
 
 def synthetic_images(size=128):
@@ -82,7 +88,11 @@ def load_dev_images(image_dir, ids_file, sample=100, seed=0, crop=0):
     drawn IDs need an image file, so a folder holding just the sample works.
     crop: optional central crop size in pixels (0 = full image).
     Returns a dict ID -> uint8 (H, W), loaded with src.data.load_image.
+    Raises ValueError unless ids_file is named dev.txt, so the held-out test
+    split (test.txt) cannot be used by mistake.
     """
+    if Path(ids_file).name != DEV_IDS_NAME:
+        raise ValueError(f"only the dev split ({DEV_IDS_NAME}) may be used, got {ids_file}")
     folder = Path(image_dir)
     if not folder.is_dir():
         raise FileNotFoundError(f"image directory does not exist: {folder}")
@@ -96,6 +106,17 @@ def load_dev_images(image_dir, ids_file, sample=100, seed=0, crop=0):
     if missing:
         raise FileNotFoundError(f"{len(missing)} IDs have no image, e.g. {missing[:3]}")
     return {i: center_crop(load_image(paths[i]), crop) for i in ids}
+
+
+def drop_constant(images):
+    """Split images into (kept, dropped_ids), dropping constant images.
+
+    A constant image (for example all black) carries no structure: noise
+    and filtering can return it unchanged, which makes PSNR infinite.
+    images: dict name -> uint8 (H, W). Returns (dict, sorted list of IDs).
+    """
+    kept = {k: v for k, v in images.items() if v.max() > v.min()}
+    return kept, sorted(set(images) - set(kept))
 
 
 def run_study(images, seed=0):
@@ -125,7 +146,8 @@ def summarise(rows):
     """Average the per-image rows into one row per (noise, level, filter).
 
     Returns a list of dicts with n_images, mse_mean, psnr_mean and psnr_std
-    (population std over images), in first-seen order.
+    (population std over images), in first-seen order. Per-image PSNR is
+    capped at PSNR_CAP_DB (see above) before averaging.
     """
     groups = {}
     for row in rows:
@@ -133,7 +155,7 @@ def summarise(rows):
         groups.setdefault(key, []).append(row)
     out = []
     for (noise, level, fname), items in groups.items():
-        psnr = np.array([r["psnr"] for r in items])
+        psnr = np.minimum([r["psnr"] for r in items], PSNR_CAP_DB)
         mse = np.array([r["mse"] for r in items])
         out.append({
             "noise": noise, "level": level, "filter": fname,
@@ -199,12 +221,18 @@ def main(argv=None):
                                  args.seed, args.crop)
     else:
         images = synthetic_images()
+    images, dropped = drop_constant(images)
+    if not images:
+        parser.error("every selected image is constant; nothing to study")
+    if dropped:
+        print(f"dropped {len(dropped)} constant images: {dropped}")
     summary = summarise(run_study(images, args.seed))
     elapsed = time.perf_counter() - start
     write_csv(args.out, summary)
     if args.log:
-        notes = (f"dev split sample, {len(images)} images, crop {args.crop or 'full'}; "
-                 "one noise seed")
+        notes = (f"dev split sample, {len(images)} images used "
+                 f"({len(dropped)} constant dropped), crop {args.crop or 'full'}; "
+                 "one noise seed; PSNR capped at 100 dB per image")
         append_log(args.log, log_rows(summary, args.author, args.seed, elapsed, notes))
     for key, (fname, value) in best_filters(summary).items():
         print(key, "->", fname, value)
