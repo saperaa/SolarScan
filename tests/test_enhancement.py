@@ -421,7 +421,6 @@ def test_convolve2d_mean_kernel_hand_worked():
     assert result[0, 0] == pytest.approx(120 / 9)
 
 
-
 def test_convolve2d_kernel_position_vectorization_matches_reference():
     rng = np.random.default_rng(42)
     image = rng.integers(0, 256, size=(37, 41), dtype=np.uint8)
