@@ -59,7 +59,7 @@ def _make_folder(tmp_path, n=6):
     for i in range(n):
         cv2.imwrite(str(folder / f"img{i:03d}.png"),
                     rng.integers(0, 256, (40, 48), dtype=np.uint8))
-    ids = tmp_path / "ids.txt"
+    ids = tmp_path / "dev.txt"
     ids.write_text("\n".join(f"img{i:03d}" for i in range(n)) + "\n")
     return folder, ids
 
@@ -102,7 +102,7 @@ def test_log_requires_real_images(tmp_path):
 
 def test_load_dev_images_only_needs_sampled_files(tmp_path):
     ids_all = [f"img{i:03d}" for i in range(50)]
-    ids = tmp_path / "ids.txt"
+    ids = tmp_path / "dev.txt"
     ids.write_text("\n".join(ids_all) + "\n")
     pick = np.random.default_rng(0).choice(50, 5, replace=False)
     folder = tmp_path / "imgs"
@@ -111,3 +111,43 @@ def test_load_dev_images_only_needs_sampled_files(tmp_path):
         cv2.imwrite(str(folder / f"{ids_all[i]}.png"), np.full((20, 20), 9, np.uint8))
     out = p.load_dev_images(folder, ids, sample=5, seed=0)
     assert sorted(out) == sorted(ids_all[i] for i in pick)
+
+
+def test_summarise_caps_infinite_psnr():
+    rows = [
+        {"noise": "gaussian", "level": 10.0, "filter": "none", "mse": 0.0,
+         "psnr": float("inf")},
+        {"noise": "gaussian", "level": 10.0, "filter": "none", "mse": 4.0,
+         "psnr": 40.0},
+    ]
+    out = p.summarise(rows)[0]
+    assert out["psnr_mean"] == 70.0 and np.isfinite(out["psnr_std"])
+
+
+def test_drop_constant_removes_flat_images():
+    flat = np.zeros((8, 8), dtype=np.uint8)
+    kept, dropped = p.drop_constant({"flat": flat, "ramp": _ramp()})
+    assert list(kept) == ["ramp"] and dropped == ["flat"]
+
+
+def test_main_survives_a_black_image(tmp_path):
+    folder, ids = _make_folder(tmp_path, n=3)
+    cv2.imwrite(str(folder / "img000.png"), np.zeros((40, 48), dtype=np.uint8))
+    out, log = tmp_path / "out.csv", tmp_path / "log.csv"
+    p.main(["--out", str(out), "--image-dir", str(folder), "--ids-file", str(ids),
+            "--sample", "0", "--crop", "16", "--log", str(log), "--author", "t"])
+    with open(log) as fh:
+        rows = list(csv.DictReader(fh))
+    assert all(np.isfinite(float(r["metric_value_dev"])) for r in rows)
+    assert "1 constant dropped" in rows[0]["notes"]
+
+
+def test_refuses_ids_file_other_than_dev(tmp_path):
+    folder, ids = _make_folder(tmp_path)
+    test_ids = tmp_path / "test.txt"
+    test_ids.write_text(ids.read_text())
+    with pytest.raises(ValueError):
+        p.load_dev_images(folder, test_ids, sample=0)
+    with pytest.raises(ValueError):
+        p.main(["--out", str(tmp_path / "o.csv"), "--image-dir", str(folder),
+                "--ids-file", str(test_ids)])
