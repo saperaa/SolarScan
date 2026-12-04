@@ -106,6 +106,22 @@ def test_fill_holes_matches_scipy_and_preserves_exterior_background():
     assert not fill_holes(mask)[0, 0]
 
 
+def test_fill_holes_hand_worked_five_by_five_ring():
+    mask = np.array(
+        [
+            [False, False, False, False, False],
+            [False, True, True, True, False],
+            [False, True, False, True, False],
+            [False, True, True, True, False],
+            [False, False, False, False, False],
+        ]
+    )
+    expected = mask.copy()
+    expected[2, 2] = True
+
+    np.testing.assert_array_equal(fill_holes(mask), expected)
+
+
 def test_fill_holes_does_not_fill_background_connected_to_border():
     mask = np.ones((4, 5), dtype=bool)
     mask[1, 0:3] = False

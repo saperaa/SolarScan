@@ -9,12 +9,28 @@ Verified on 23 Nov 2026 against the official repository
 | Criterion (spec §1) | Requirement | PVEL-AD | Status |
 |---------------------|-------------|---------|--------|
 | Size | ≥ 100 real images | 36,543 EL images | ✅ |
-| Ground truth | Reference answer per test image | Bounding boxes (Pascal VOC XML); test annotations now public | ✅ |
+| Ground truth | Reference answer per test image | Bounding boxes (Pascal VOC XML); test XMLs are distributed separately from the image archive | ✅ |
 | Task difficulty | Output is a measurement; needs object/background separation | Count + location of dark defect regions | ✅ |
 | Real-world mess | ≥ 2 of: low contrast, uneven illumination, noise, blur, gaps | Uneven illumination, grain texture/noise, low-contrast cracks, cracks broken after thresholding | ✅ |
 | Not a toy | Real, not synthetic | Real industrial EL images | ✅ |
 | Licence | Academic use permitted, cited | Academic/research use only, via a signed request form; repository code under Apache-2.0 | ⚠️ form must be signed and sent |
 | Feasibility | Test set in < 10 min on free Colab CPU | Full test set too large → fixed subsample | ⚠️ subsample size set in Week 10 |
+
+## Locked evaluation splits
+
+The development manifest contains 3,150 IDs selected from trainval. The held-out manifest
+contains 1,000 of the 19,150 external test IDs, sampled with seed 0. Both files are committed
+under `data/splits/`; neither may be regenerated. The test image IDs are for the single final
+evaluation in Phase 5 only.
+
+| Manifest | Count | Source and sampling | SHA-256 |
+|----------|------:|---------------------|---------|
+| `dev.txt` | 3,150 | trainval, seed 0, dev fraction 0.7 | `02c8a05de5281d5deb55534bbb1cfb1265d4b8495b6c3c23f0d0fd9e58f0ca5e` |
+| `test.txt` | 1,000 | external test set, seed 0 | `5daff9fbce72faa23d7532febff1aba875395ed492dea89ef1cf5929af168fa4` |
+
+The main PVEL-AD image archive ships `test/Annotations/` empty. The authors' separate
+`test_annotation.rar` supplies Pascal VOC XMLs; extract them into that directory. Do not
+open test images or annotations before the final Phase 5 evaluation.
 
 ## Access procedure (action for the team lead)
 

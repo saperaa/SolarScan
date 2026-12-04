@@ -219,6 +219,7 @@ def evaluate_dataset(
     config: Mapping[str, Any],
     *,
     ids: Sequence[str] | None = None,
+    limit: int | None = None,
     pipeline_runner: PipelineRunner | None = None,
 ) -> EvaluationSummary:
     """Evaluate configured predictions against Pascal VOC box annotations.
@@ -230,9 +231,15 @@ def evaluate_dataset(
     """
     if not isinstance(config, Mapping):
         raise ValueError("config must be a mapping")
+    if limit is not None and (
+        isinstance(limit, bool) or not isinstance(limit, int) or limit < 1
+    ):
+        raise ValueError("limit must be a positive integer")
     images = _index_directory(Path(image_dir), IMAGE_SUFFIXES, "image")
     annotations = _index_directory(Path(annotation_dir), {".xml"}, "annotation")
     selected_ids = _select_ids(set(images), set(annotations), ids)
+    if limit is not None:
+        selected_ids = selected_ids[:limit]
     runner = run if pipeline_runner is None else pipeline_runner
     evaluation = config.get("evaluation") or {}
     classes = frozenset(evaluation.get("classes", IN_SCOPE_CLASSES))
@@ -357,6 +364,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="optional newline-delimited manifest; evaluate only these image IDs",
     )
     parser.add_argument(
+        "--limit",
+        type=int,
+        help="evaluate at most the first N IDs from the selected set",
+    )
+    parser.add_argument(
         "--output-dir",
         default="experiments/runs/evaluation",
         help="directory for per-image CSV and summary JSON",
@@ -368,6 +380,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         args.annotation_dir,
         load_pipeline_config(args.config),
         ids=read_ids_file(args.ids_file) if args.ids_file else None,
+        limit=args.limit,
     )
     csv_path, summary_path = write_evaluation(args.output_dir, summary)
     print(json.dumps(summary.to_dict(), indent=2, sort_keys=True))
