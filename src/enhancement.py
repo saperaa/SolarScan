@@ -116,13 +116,19 @@ def convolve2d(img, kernel, border):
     Output: float64 image.
     Border modes: zero, replicate, reflect.
     """
-    img = img.astype(np.float64)
-    kernel = np.array(kernel, dtype=np.float64)
+    if not isinstance(img, np.ndarray) or img.ndim != 2 or img.size == 0:
+        raise ValueError("img must be a nonempty 2D array")
+    img = img.astype(np.float64, copy=False)
+    kernel = np.asarray(kernel, dtype=np.float64)
 
-    if kernel.ndim != 2 or any(
-        size % 2 == 0 for size in kernel.shape
+    if (
+        kernel.ndim != 2
+        or kernel.size == 0
+        or any(size % 2 == 0 for size in kernel.shape)
     ):
-        raise ValueError("Kernel dimensions must be odd")
+        raise ValueError("Kernel dimensions must be nonempty and odd")
+    if not np.all(np.isfinite(kernel)):
+        raise ValueError("kernel must contain only finite values")
 
     pad_h = kernel.shape[0] // 2
     pad_w = kernel.shape[1] // 2
@@ -152,20 +158,21 @@ def convolve2d(img, kernel, border):
         raise ValueError("Invalid border mode")
 
     flipped_kernel = np.flip(kernel)
-
     output = np.zeros(img.shape, dtype=np.float64)
 
-    for i in range(img.shape[0]):
-        for j in range(img.shape[1]):
-
-            region = padded[
-                i:i + kernel.shape[0],
-                j:j + kernel.shape[1]
+    # Iterate over kernel positions, not image pixels. Each iteration performs
+    # one whole-image multiply-add in compiled NumPy code.
+    height, width = img.shape
+    kh, kw = kernel.shape
+    for row in range(kh):
+        for col in range(kw):
+            weight = flipped_kernel[row, col]
+            if weight == 0.0:
+                continue
+            output += weight * padded[
+                row:row + height,
+                col:col + width
             ]
-
-            output[i, j] = np.sum(
-                region * flipped_kernel
-            )
 
     return output
 
@@ -329,3 +336,14 @@ def flatten_background(img, ksize):
     )
 
     return np.clip(result, 0, 255).astype(np.uint8)
+
+
+
+def gamma(img, gamma):
+    """Config-facing alias for :func:`gamma_correction`."""
+    return gamma_correction(img, gamma)
+
+
+def gaussian(img, ksize, sigma):
+    """Config-facing alias for :func:`gaussian_filter`."""
+    return gaussian_filter(img, ksize, sigma)
