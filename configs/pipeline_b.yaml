@@ -1,6 +1,7 @@
 # Pipeline B (noise + adaptive). Values are starting points; tune on the dev set only.
 name: pipeline_b
 seed: 0
+reference_width: 1024   # pixel parameters below are for 1024-px cells; scaled per image
 enhancement:
   - {op: gamma, gamma: 0.8}
 restoration:

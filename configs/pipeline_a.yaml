@@ -1,6 +1,7 @@
 # Pipeline A (baseline-plus). Values are starting points; tune on the dev set only.
 name: pipeline_a
 seed: 0
+reference_width: 1024   # pixel parameters below are for 1024-px cells; scaled per image
 enhancement:
   - {op: contrast_stretch, low_pct: 1, high_pct: 99}
   - {op: gaussian, ksize: 5, sigma: 1.0}

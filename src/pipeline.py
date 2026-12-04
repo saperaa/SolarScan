@@ -11,12 +11,13 @@ Data flow between stages (to be completed with the block diagrams in Week 12):
       --> measurement               --> list of boxes, count, area %
 """
 
+import copy
 import time
 from dataclasses import dataclass, field
 
 import numpy as np
 
-from src import morphology, segmentation
+from src import enhancement, frequency, morphology, restoration, segmentation
 from src.baselines import global_threshold
 
 Box = tuple[int, int, int, int]  # (x_min, y_min, x_max, y_max), inclusive pixel coords
@@ -183,19 +184,169 @@ def measure_regions(
 
 
 def _segment(image: np.ndarray, cfg: dict) -> np.ndarray:
-    """Run the configured segmentation method and return a ``bool`` candidate mask."""
+    """Run the configured segmentation method and return a ``bool`` candidate mask.
+
+    Methods: ``global`` (``threshold``), ``otsu``, ``adaptive`` (``block_size``, ``c``),
+    edge-based ``sobel`` / ``prewitt`` / ``roberts`` / ``lines`` (optional ``threshold``,
+    otherwise Otsu on the rescaled strength) and ``log`` (``sigma``; the positive LoG
+    response, which peaks on thin dark lines). With ``exclude_busbars: true`` the
+    busbar mask from ``segmentation.busbar_mask`` is removed from the result.
+    """
     method = cfg.get("method")
     dark = cfg.get("dark_objects", True)
+    threshold = cfg.get("threshold")
+    edge_maps = {
+        "sobel": segmentation.sobel_magnitude,
+        "prewitt": segmentation.prewitt_magnitude,
+        "roberts": segmentation.roberts_magnitude,
+        "lines": segmentation.line_response,
+    }
     if method == "global":
         mask = global_threshold(image, int(cfg.get("threshold", 127)))
-        return mask if dark else ~mask
-    if method == "otsu":
-        return segmentation.threshold_mask(image, segmentation.otsu_threshold(image), dark)
-    if method == "adaptive":
-        return segmentation.adaptive_threshold(
+        mask = mask if dark else ~mask
+    elif method == "otsu":
+        mask = segmentation.threshold_mask(image, segmentation.otsu_threshold(image), dark)
+    elif method == "adaptive":
+        mask = segmentation.adaptive_threshold(
             image, int(cfg["block_size"]), int(cfg["c"]), dark
         )
-    raise ValueError(f"unsupported segmentation method: {method!r}")
+    elif method in edge_maps:
+        mask = segmentation.edge_mask(edge_maps[method](image), threshold)
+    elif method == "log":
+        sigma = float(cfg.get("sigma", 2.0))
+        response = np.clip(segmentation.log_filter(image, sigma), 0, None)
+        mask = segmentation.edge_mask(response, threshold)
+    else:
+        raise ValueError(f"unsupported segmentation method: {method!r}")
+    if cfg.get("exclude_busbars"):
+        mask = mask & ~segmentation.busbar_mask(image)
+    return mask
+
+
+def _op(params: dict, key: str, default=None):
+    """Read one operation parameter, with a clear error when a required one is missing."""
+    if key in params:
+        return params[key]
+    if default is None:
+        raise ValueError(f"operation {params.get('op')!r} needs '{key}'")
+    return default
+
+
+ENHANCEMENT_OPS = {
+    "contrast_stretch": lambda img, p: enhancement.contrast_stretch(
+        img, float(_op(p, "low_pct", 1.0)), float(_op(p, "high_pct", 99.0))),
+    "gamma": lambda img, p: enhancement.gamma_correction(img, float(_op(p, "gamma"))),
+    "histogram_equalization": lambda img, p: enhancement.histogram_equalization(img),
+    "clahe": lambda img, p: enhancement.clahe(
+        img, float(_op(p, "clip", 2.0)), (int(_op(p, "tiles", 8)),) * 2),
+    "mean": lambda img, p: enhancement.mean_filter(img, int(_op(p, "ksize"))),
+    "gaussian": lambda img, p: enhancement.gaussian_filter(
+        img, int(_op(p, "ksize")), float(_op(p, "sigma", 1.0))),
+    "median": lambda img, p: enhancement.median_smooth(img, int(_op(p, "ksize"))),
+    "flatten_background": lambda img, p: enhancement.flatten_background(
+        img, int(_op(p, "ksize"))),
+}
+
+RESTORATION_OPS = {
+    "median": lambda img, p: restoration.median_filter(img, int(_op(p, "size", 3))),
+    "arithmetic_mean": lambda img, p: restoration.arithmetic_mean(img, int(_op(p, "size", 3))),
+    "geometric_mean": lambda img, p: restoration.geometric_mean(img, int(_op(p, "size", 3))),
+    "harmonic_mean": lambda img, p: restoration.harmonic_mean(img, int(_op(p, "size", 3))),
+    "contraharmonic": lambda img, p: restoration.contraharmonic_mean(
+        img, int(_op(p, "size", 3)), float(_op(p, "q", 1.5))),
+    "alpha_trimmed": lambda img, p: restoration.alpha_trimmed_mean(
+        img, int(_op(p, "size", 3)), int(_op(p, "d", 2))),
+    "max": lambda img, p: restoration.max_filter(img, int(_op(p, "size", 3))),
+    "min": lambda img, p: restoration.min_filter(img, int(_op(p, "size", 3))),
+    "midpoint": lambda img, p: restoration.midpoint_filter(img, int(_op(p, "size", 3))),
+}
+
+_LOWPASS = {
+    "ideal": lambda shape, p: frequency.ideal_lowpass(shape, float(_op(p, "d0"))),
+    "butterworth": lambda shape, p: frequency.butterworth_lowpass(
+        shape, float(_op(p, "d0")), int(_op(p, "n", 2))),
+    "gaussian": lambda shape, p: frequency.gaussian_lowpass(shape, float(_op(p, "d0"))),
+}
+
+
+def _frequency_op(img: np.ndarray, p: dict) -> np.ndarray:
+    """``notch`` (target ``busbars``) or ``lowpass`` (``kind`` ideal/butterworth/gaussian)."""
+    if p.get("op") == "notch":
+        if p.get("target", "busbars") != "busbars":
+            raise ValueError("notch supports target: busbars only")
+        return frequency.busbar_notch(
+            img, int(_op(p, "n_peaks", 4)), float(_op(p, "d0", 3)),
+            float(_op(p, "exclude", 10)))
+    if p.get("op") == "lowpass":
+        kind = _op(p, "kind", "butterworth")
+        if kind not in _LOWPASS:
+            raise ValueError(f"unknown lowpass kind {kind!r}")
+        return frequency.apply_frequency_filter(img, _LOWPASS[kind](img.shape, p))
+    raise ValueError(f"unknown frequency operation {p.get('op')!r}")
+
+
+FREQUENCY_OPS = {"notch": _frequency_op, "lowpass": _frequency_op}
+
+
+def _apply_image_ops(image: np.ndarray, ops: list, table: dict, stage: str) -> np.ndarray:
+    """Apply a list of ``{op: name, ...params}`` image operations in order (uint8 -> uint8)."""
+    for p in ops:
+        name = p.get("op") if isinstance(p, dict) else None
+        if name not in table:
+            raise ValueError(f"unknown {stage} operation {name!r}; known: {sorted(table)}")
+        image = table[name](image, p)
+        if image.dtype != np.uint8:
+            raise TypeError(f"{stage} operation {name!r} must return uint8")
+    return image
+
+
+# Parameters measured in pixels. With ``reference_width`` in a config they scale with the
+# image: a 512-px cell gets half the window size and a quarter of the minimum area of a
+# 1024-px cell, so both sizes in the dataset are treated alike.
+_ODD_LENGTH_KEYS = ("ksize", "size", "block_size")
+_LENGTH_KEYS = ("d0", "exclude", "sigma")
+
+
+def _odd(value: float, minimum: int) -> int:
+    """Nearest odd integer to ``value``, at least ``minimum``."""
+    n = int(round(value))
+    if n % 2 == 0:
+        n += 1 if value >= n else -1
+    return max(n, minimum)
+
+
+def scale_config(config: dict, width: int) -> dict:
+    """Return a copy of ``config`` with pixel parameters scaled to an image ``width``.
+
+    Only configs that set ``reference_width`` are scaled (the baselines are not). Window
+    sizes (``ksize``, ``size``, ``block_size``) stay odd and keep their minimum of 3 if
+    they started at 3 or more; ``d0``, ``exclude`` and ``sigma`` scale linearly;
+    ``min_area`` scales with the square of the factor.
+    """
+    out = copy.deepcopy(config)
+    ref = config.get("reference_width")
+    if not ref:
+        return out
+    f = width / float(ref)
+
+    def fix(params: dict) -> None:
+        for k in _ODD_LENGTH_KEYS:
+            if k in params:
+                v = params[k]
+                params[k] = _odd(v * f, 3 if v >= 3 else 1)
+        for k in _LENGTH_KEYS:
+            if k in params:
+                params[k] = params[k] * f
+
+    for stage in ("enhancement", "restoration", "frequency", "morphology"):
+        for params in out.get(stage) or []:
+            fix(params)
+    if out.get("segmentation"):
+        fix(out["segmentation"])
+    meas = out.get("measurement") or {}
+    if "min_area" in meas:
+        meas["min_area"] = int(round(meas["min_area"] * f * f))
+    return out
 
 
 BASELINE_TRIVIAL = {
@@ -225,10 +376,17 @@ def baseline_simple(image: np.ndarray) -> PipelineResult:
 def run(image: np.ndarray, config: dict) -> PipelineResult:
     """Run the pipeline described by ``config`` (a parsed ``configs/*.yaml`` file).
 
-    Supported now: ``segmentation`` (global / otsu / adaptive), ``morphology`` (a list of
-    operations, see ``src.morphology.apply_operations``) and ``measurement``
-    (``min_area``, ``max_aspect``). That covers both baselines. Enhancement,
-    restoration and frequency stages are wired in Week 12 (Pipelines A, B, C).
+    Stages, in this fixed order, each optional except segmentation:
+
+        enhancement  (list of ops, ``ENHANCEMENT_OPS``)   uint8 -> uint8
+        restoration  (list of ops, ``RESTORATION_OPS``)   uint8 -> uint8
+        frequency    (list of ops: notch / lowpass)       uint8 -> uint8
+        segmentation (one method, see ``_segment``)       uint8 -> bool
+        morphology   (list of ops, ``morphology.apply_operations``)  bool -> bool
+        measurement  (``min_area``, ``max_aspect``)        bool -> boxes
+
+    If the config sets ``reference_width``, pixel parameters are first scaled to this
+    image's width (``scale_config``).
 
     Args:
         image: ``uint8`` (H, W) grayscale image, 0-255.
@@ -236,20 +394,31 @@ def run(image: np.ndarray, config: dict) -> PipelineResult:
 
     Returns:
         ``PipelineResult`` with the final ``bool`` mask (kept regions only), boxes,
-        defect area as % of the image, every intermediate mask in ``stages`` and the time
-        of each stage in seconds in ``timings_s``.
+        defect area as % of the image, every intermediate image or mask in ``stages``
+        and the time of each stage in seconds in ``timings_s``.
     """
-    for stage in ("enhancement", "restoration", "frequency"):
-        if config.get(stage):
-            raise NotImplementedError(f"{stage} stages are wired in Week 12")
     if "segmentation" not in config:
         raise ValueError("config needs a 'segmentation' section")
+    if image.dtype != np.uint8 or image.ndim != 2:
+        raise ValueError("image must be uint8 (H, W)")
+    config = scale_config(config, image.shape[1])
 
     stages: dict[str, np.ndarray] = {}
     timings: dict[str, float] = {}
+    current = image
+    for stage, table in (
+        ("enhancement", ENHANCEMENT_OPS),
+        ("restoration", RESTORATION_OPS),
+        ("frequency", FREQUENCY_OPS),
+    ):
+        if config.get(stage):
+            t = time.perf_counter()
+            current = _apply_image_ops(current, config[stage], table, stage)
+            timings[stage] = time.perf_counter() - t
+            stages[stage] = current
 
     t = time.perf_counter()
-    mask = _segment(image, config["segmentation"])
+    mask = _segment(current, config["segmentation"])
     timings["segmentation"] = time.perf_counter() - t
     stages["segmentation"] = mask
 
