@@ -28,24 +28,24 @@ export function MetricBars({ items, unit, ariaLabel }: MetricBarsProps) {
       {items.map((item, idx) => {
         const ratio = Math.max(0.018, Math.min(1, item.value / maxVal));
         const fill = item.highlight
-          ? 'var(--accent)'
+          ? 'var(--cobalt)'
           : item.danger
-            ? 'var(--status-danger)'
-            : '#627287';
+            ? 'var(--danger)'
+            : '#5B6472';
         return (
           <div key={item.id} className="metric-bar-row">
             <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <span
                 style={{
                   fontSize: 13.5,
-                  fontWeight: item.highlight ? 600 : 400,
-                  color: item.highlight ? 'var(--text-primary)' : 'var(--text-secondary)',
+                  fontWeight: item.highlight ? 700 : 500,
+                  color: item.highlight ? 'var(--ink)' : 'var(--ink-secondary)',
                 }}
               >
                 {item.label}
               </span>
               {item.note && (
-                <span className="mono" style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                <span className="mono" style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
                   {item.note}
                 </span>
               )}
@@ -70,8 +70,12 @@ export function MetricBars({ items, unit, ariaLabel }: MetricBarsProps) {
               style={{
                 textAlign: 'right',
                 fontSize: 13.5,
-                fontWeight: item.highlight ? 600 : 400,
-                color: item.highlight ? 'var(--accent)' : 'var(--text-primary)',
+                fontWeight: 700,
+                color: item.highlight
+                  ? 'var(--cobalt)'
+                  : item.danger
+                    ? 'var(--danger)'
+                    : 'var(--ink)',
                 whiteSpace: 'nowrap',
               }}
             >

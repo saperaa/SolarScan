@@ -105,7 +105,7 @@ export function ResultsPage() {
   if (loading) {
     return (
       <div className="wrap" style={{ minHeight: '90vh', padding: '64px 0' }}>
-        <span className="mono" style={{ color: 'var(--text-muted)' }}>
+        <span className="mono" style={{ color: 'var(--ink-muted)' }}>
           Reading experiments/experiment_log.csv…
         </span>
       </div>
@@ -146,12 +146,12 @@ export function ResultsPage() {
           <div className="band-head">
             <div>
               <h2 className="band-title">Baselines vs Pipelines A / B / C</h2>
-              <p style={{ margin: '6px 0 0', fontSize: 14, color: 'var(--text-muted)' }}>
+              <p style={{ margin: '6px 0 0', fontSize: 14, color: 'var(--ink-muted)' }}>
                 {metricInfo.note}
               </p>
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
-              <span className="tag tag-amber">
+              <span className="stamp stamp-cobalt">
                 dev split, n = {data.comparisons[0]?.image_count?.toLocaleString() ?? '3,150'}
               </span>
               <div style={{ display: 'inline-flex', flexWrap: 'wrap', gap: 6 }} role="group" aria-label="Chart metric">
@@ -159,7 +159,7 @@ export function ResultsPage() {
                   <button
                     key={m}
                     type="button"
-                    className={`action action-quiet${chartMetric === m ? ' active' : ''}`}
+                    className={`btn btn-plate btn-sm${chartMetric === m ? ' active' : ''}`}
                     aria-pressed={chartMetric === m}
                     onClick={() => setChartMetric(m)}
                   >
@@ -176,7 +176,7 @@ export function ResultsPage() {
             ariaLabel={`Comparison of ${metricInfo.label} across baselines and pipelines on dev split`}
           />
 
-          <div className="booktabs-wrap" style={{ marginTop: 28 }}>
+          <div className="booktabs-wrap" style={{ marginTop: 22 }}>
             <table className="booktabs">
               <thead>
                 <tr>
@@ -197,14 +197,14 @@ export function ResultsPage() {
                   const isBest = row.key === data.headline?.subject_key;
                   return (
                     <tr key={row.run_id} className={isBest ? 'row-best' : undefined}>
-                      <td style={{ fontWeight: isBest ? 700 : 500 }}>{row.label}</td>
+                      <td style={{ fontWeight: isBest ? 800 : 500 }}>{row.label}</td>
                       <td>
-                        <span className="tag">{row.split}</span>
+                        <span className="stamp">{row.split}</span>
                       </td>
                       <td className="num">{row.formatted.box_union_iou ?? '—'}</td>
                       <td
                         className="num"
-                        style={isBest ? { color: 'var(--accent)', fontWeight: 600 } : undefined}
+                        style={isBest ? { color: 'var(--cobalt)', fontWeight: 700 } : undefined}
                       >
                         {row.formatted['f1_iou0.3'] ?? '—'}
                       </td>
@@ -222,9 +222,9 @@ export function ResultsPage() {
           </div>
 
           {!data.comparisons.some((c) => c.key === 'pipeline_b' || c.key === 'pipeline_c') && (
-            <p style={{ margin: '14px 0 0', fontSize: 13.5, color: 'var(--text-muted)' }}>
-              Tuned full-dev rows for Pipelines B and C will populate here automatically as soon as
-              they are logged to <code className="mono">experiments/experiment_log.csv</code>.
+            <p style={{ margin: '14px 0 0', fontSize: 13.5, color: 'var(--ink-muted)' }}>
+              Tuned full-dev rows for Pipelines B and C populate here automatically as soon as they
+              are logged to <code className="mono">experiments/experiment_log.csv</code>.
             </p>
           )}
         </section>
@@ -234,11 +234,11 @@ export function ResultsPage() {
           <div className="band-head">
             <div>
               <h2 className="band-title">Segmentation threshold &amp; detector studies</h2>
-              <p style={{ margin: '6px 0 0', fontSize: 14, color: 'var(--text-muted)' }}>
+              <p style={{ margin: '6px 0 0', fontSize: 14, color: 'var(--ink-muted)' }}>
                 Reference: Pipeline A preprocessing and morphology; only segmentation varies.
               </p>
             </div>
-            <span className="tag">dev split, n = 3,150</span>
+            <span className="stamp">dev split, n = 3,150</span>
           </div>
 
           <div className="booktabs-wrap">
@@ -263,10 +263,10 @@ export function ResultsPage() {
                   const isOtsu = run.pipeline.endsWith('threshold-otsu');
                   return (
                     <tr key={run.run_id} className={isOtsu ? 'row-best' : undefined}>
-                      <td className="mono" style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                      <td className="mono" style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>
                         {group}
                       </td>
-                      <td style={{ fontWeight: isOtsu ? 700 : 400 }}>{formatRunLabel(run)}</td>
+                      <td style={{ fontWeight: isOtsu ? 700 : 500 }}>{formatRunLabel(run)}</td>
                       <td className="num">{run.formatted.box_union_iou ?? '—'}</td>
                       <td className="num">{run.formatted['f1_iou0.3'] ?? '—'}</td>
                       <td className="num">{run.formatted['precision_iou0.3'] ?? '—'}</td>
@@ -287,18 +287,18 @@ export function ResultsPage() {
             <div className="band-head">
               <div>
                 <h2 className="band-title">Restoration PSNR study (11 filters × 4 noise models)</h2>
-                <p style={{ margin: '6px 0 0', fontSize: 14, color: 'var(--text-muted)' }}>
+                <p style={{ margin: '6px 0 0', fontSize: 14, color: 'var(--ink-muted)' }}>
                   Controlled degradation on real dev images (mean PSNR in dB, capped at 100 dB per
-                  image, seed 0). Amber marks the best filter; red marks the unfiltered noisy input.
+                  image, seed 0). Cobalt marks the best filter; red marks the unfiltered noisy input.
                 </p>
               </div>
-              <span className="tag">
+              <span className="stamp">
                 {data.psnr_study.split} sample, n = {data.psnr_study.image_count ?? 100}
               </span>
             </div>
 
             <div
-              style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 18 }}
+              style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 16 }}
               role="group"
               aria-label="Noise condition"
             >
@@ -307,7 +307,7 @@ export function ResultsPage() {
                   key={`${cond.noise}-${cond.level}`}
                   type="button"
                   aria-pressed={selectedNoiseIdx === idx}
-                  className={`action action-quiet mono${selectedNoiseIdx === idx ? ' active' : ''}`}
+                  className={`btn btn-plate btn-sm mono${selectedNoiseIdx === idx ? ' active' : ''}`}
                   onClick={() => setSelectedNoiseIdx(idx)}
                 >
                   {formatNoiseLabel(cond.noise, cond.level)}
@@ -330,12 +330,12 @@ export function ResultsPage() {
           <div className="band-head">
             <div>
               <h2 className="band-title">Morphology study &amp; four ablations</h2>
-              <p style={{ margin: '6px 0 0', fontSize: 14, color: 'var(--text-muted)' }}>
+              <p style={{ margin: '6px 0 0', fontSize: 14, color: 'var(--ink-muted)' }}>
                 Structuring-element shape × size and planned one-factor ablations. Small-sample
                 smoke tests are explicitly marked separately from full-dev runs.
               </p>
             </div>
-            <span className={`tag${data.morphology_study.element_is_smoke_test ? ' tag-amber' : ''}`}>
+            <span className={`stamp${data.morphology_study.element_is_smoke_test ? ' stamp-warn' : ''}`}>
               {data.morphology_study.element_is_smoke_test
                 ? `smoke test, dev sample n = ${data.morphology_study.element[0]?.image_count ?? 20}`
                 : 'dev split, full'}
@@ -343,7 +343,7 @@ export function ResultsPage() {
           </div>
 
           {data.morphology_study.element.length > 0 && (
-            <div className="booktabs-wrap" style={{ marginBottom: 32 }}>
+            <div className="booktabs-wrap" style={{ marginBottom: 24 }}>
               <table className="booktabs">
                 <thead>
                   <tr>
@@ -359,9 +359,9 @@ export function ResultsPage() {
                 <tbody>
                   {data.morphology_study.element.map((run) => (
                     <tr key={run.run_id}>
-                      <td className="mono" style={{ fontSize: 12 }}>{run.run_id}</td>
+                      <td className="mono" style={{ fontSize: 11.5 }}>{run.run_id}</td>
                       <td>
-                        <span className={`tag${run.is_smoke_test ? ' tag-amber' : ''}`}>
+                        <span className={`stamp${run.is_smoke_test ? ' stamp-warn' : ''}`}>
                           {run.is_smoke_test
                             ? `smoke, n=${run.image_count}`
                             : `${run.split}, n=${run.image_count}`}
@@ -379,8 +379,7 @@ export function ResultsPage() {
             </div>
           )}
 
-          {/* Open hairline list for the 4 ablations */}
-          <div className="index-list">
+          <div className="ablation-grid">
             {[
               {
                 num: 'Ablation 01',
@@ -416,37 +415,37 @@ export function ResultsPage() {
               );
               const spMean = sp5?.filters.find((f) => f.method === 'arithmetic_mean');
               const spMed = sp5?.filters.find((f) => f.method === 'median');
+              const hasLog = matched.length > 0 || Boolean(ab.psnrNote && spMean && spMed);
               return (
-                <div key={ab.num} className="index-row">
-                  <span className="mono" style={{ fontSize: 12.5, color: 'var(--accent)' }}>
-                    {ab.num}
-                  </span>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-                    <strong style={{ fontSize: 15.5 }}>{ab.title}</strong>
-                    {ab.psnrNote && spMean && spMed ? (
-                      <span className="mono" style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
-                        5% salt &amp; pepper (dev sample, n={sp5?.image_count}): median{' '}
-                        <strong style={{ color: 'var(--text-primary)' }}>{spMed.formatted} dB</strong>{' '}
-                        vs arithmetic mean{' '}
-                        <strong style={{ color: 'var(--text-primary)' }}>{spMean.formatted} dB</strong>
-                      </span>
-                    ) : matched.length > 0 ? (
-                      matched.map((r) => (
-                        <span key={r.run_id} className="mono" style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
-                          {formatRunLabel(r)}: IoU {r.formatted.box_union_iou}, F1@0.3{' '}
-                          {r.formatted['f1_iou0.3']}, count err {r.formatted.count_error_mean} (
-                          {r.split}, n={r.image_count})
-                        </span>
-                      ))
-                    ) : (
-                      <span style={{ fontSize: 13.5, color: 'var(--text-muted)' }}>
-                        Pending full-dev log entry in <code className="mono">experiment_log.csv</code>.
-                      </span>
-                    )}
+                <div key={ab.num} className="ablation-card">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+                    <span className="mono" style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--cobalt)' }}>
+                      {ab.num}
+                    </span>
+                    <span className={`stamp${hasLog ? ' stamp-ok' : ''}`}>
+                      {hasLog ? 'logged' : 'pending'}
+                    </span>
                   </div>
-                  <span className="tag">
-                    {matched.length > 0 || (ab.psnrNote && spMean && spMed) ? 'logged' : 'pending'}
-                  </span>
+                  <strong style={{ fontSize: 15.5, color: 'var(--ink)' }}>{ab.title}</strong>
+                  {ab.psnrNote && spMean && spMed ? (
+                    <span className="mono" style={{ fontSize: 12, color: 'var(--ink-secondary)' }}>
+                      5% salt &amp; pepper (dev sample, n={sp5?.image_count}): median{' '}
+                      <strong style={{ color: 'var(--cobalt)' }}>{spMed.formatted} dB</strong> vs
+                      arithmetic mean <strong>{spMean.formatted} dB</strong>
+                    </span>
+                  ) : matched.length > 0 ? (
+                    matched.map((r) => (
+                      <span key={r.run_id} className="mono" style={{ fontSize: 12, color: 'var(--ink-secondary)' }}>
+                        {formatRunLabel(r)}: IoU {r.formatted.box_union_iou}, F1@0.3{' '}
+                        {r.formatted['f1_iou0.3']}, count err {r.formatted.count_error_mean} (
+                        {r.split}, n={r.image_count})
+                      </span>
+                    ))
+                  ) : (
+                    <span style={{ fontSize: 13.5, color: 'var(--ink-muted)' }}>
+                      Pending full-dev log entry in <code className="mono">experiment_log.csv</code>.
+                    </span>
+                  )}
                 </div>
               );
             })}
@@ -459,7 +458,7 @@ export function ResultsPage() {
             Honest limits &amp; held-out test discipline
           </h2>
 
-          <div className="callout callout-amber" style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 32 }}>
+          <div className="callout callout-warn" style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 28 }}>
             <p style={{ margin: 0 }}>
               <strong>Precision is the main classical bottleneck.</strong>{' '}
               {headlineSubject && baseline2
@@ -475,8 +474,10 @@ export function ResultsPage() {
           </div>
 
           <div className="band-head" style={{ marginBottom: 14 }}>
-            <h3 style={{ margin: 0, fontSize: 18 }}>Held-out test split (data/splits/test.txt)</h3>
-            <span className={`tag${data.has_test_results ? ' tag-ok' : ''}`}>
+            <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800 }}>
+              Held-out test split (data/splits/test.txt)
+            </h3>
+            <span className={`stamp${data.has_test_results ? ' stamp-ok' : ''}`}>
               {data.has_test_results ? 'test split, n = 1,000' : 'locked — pending final run'}
             </span>
           </div>
@@ -501,7 +502,7 @@ export function ResultsPage() {
                     <tr key={run.run_id} className="row-best">
                       <td className="mono">{run.run_id}</td>
                       <td>
-                        <span className="tag tag-ok">test</span>
+                        <span className="stamp stamp-ok">test</span>
                       </td>
                       <td className="num">{run.formatted.box_union_iou ?? '—'}</td>
                       <td className="num">{run.formatted['f1_iou0.3'] ?? '—'}</td>
@@ -515,7 +516,7 @@ export function ResultsPage() {
               </table>
             </div>
           ) : (
-            <div className="callout">
+            <div className="callout callout-cobalt">
               The 1,000 held-out external test images in <code className="mono">data/splits/test.txt</code>{' '}
               remain locked for the single final Phase 5 evaluation. Once logged in{' '}
               <code className="mono">experiments/experiment_log.csv</code>, the test-set row renders

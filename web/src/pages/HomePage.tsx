@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowUpRight } from 'lucide-react';
 import { HeroScan } from '../components/HeroScan';
 import { CountUp } from '../components/CountUp';
 import {
@@ -51,27 +52,29 @@ export function HomePage() {
 
   return (
     <>
-      {/* Full-viewport darkroom opening */}
-      <section className="home-stage">
-        <div className="wrap home-stage-grid">
-          <div>
-            <h1 className="home-title">
+      {/* Full-Width Architectural Poster + Recessed Optical Bench */}
+      <section className="home-poster">
+        <div className="wrap">
+          <div className="home-poster-top">
+            <h1 className="poster-title">
               Classical vision for solar silicon.
             </h1>
 
-            <p className="home-deck">
-              Training-free defect localization in near-infrared electroluminescence cells. Upload
-              one grayscale wafer to inspect every stage from background flattening and Fourier
-              busbar notching to final bounding boxes.
-            </p>
-
-            <div className="home-actions">
-              <Link to="/demo" className="action action-primary">
-                Inspect a cell live
-              </Link>
-              <Link to="/how-it-works" className="action action-outline">
-                How it works
-              </Link>
+            <div className="poster-spec">
+              <p className="poster-deck">
+                Training-free defect localization in near-infrared electroluminescence cells.
+                Inspect real pixel waveforms, Fourier busbar notching, and deterministic bounding
+                boxes directly from Python.
+              </p>
+              <div className="poster-actions">
+                <Link to="/demo" className="btn btn-primary">
+                  Open live workbench
+                  <ArrowUpRight size={16} aria-hidden="true" />
+                </Link>
+                <Link to="/how-it-works" className="btn btn-plate">
+                  Signal atlas
+                </Link>
+              </div>
             </div>
           </div>
 
@@ -85,132 +88,194 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Monumental live benchmark ledger — strictly from GET /api/results */}
-      <section className="ledger-section">
+      {/* Asymmetric Precision Benchmark Bento — 100% live from GET /api/results */}
+      <section className="bento-section">
         <div className="wrap">
-          <div className="ledger-head">
+          <div className="section-bar">
             <div>
-              <h2 style={{ margin: '0 0 6px', fontSize: 'clamp(1.4rem, 2.2vw, 1.9rem)', letterSpacing: '-0.03em' }}>
+              <h2 className="section-heading">
                 {headline
-                  ? `${headline.subject_label} against ${headline.baseline_label}`
-                  : 'Measured against Baseline 2'}
+                  ? `${headline.subject_label} vs ${headline.baseline_label}`
+                  : 'Measured benchmark'}
               </h2>
-              <p style={{ margin: 0, fontSize: 14, color: 'var(--text-muted)' }}>
-                Read live from <code className="mono">experiments/experiment_log.csv</code> via{' '}
+              <p style={{ margin: '6px 0 0', fontSize: 14, color: 'var(--ink-muted)' }}>
+                Parsed live from <code className="mono">experiments/experiment_log.csv</code> via{' '}
                 <code className="mono">GET /api/results</code>.
               </p>
             </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
               {headline && (
-                <span className="tag">
-                  PVEL-AD {headline.split} split, {headline.image_count?.toLocaleString()} cells
+                <span className="stamp">
+                  PVEL-AD {headline.split} split, n={headline.image_count?.toLocaleString()}
                 </span>
               )}
-              <Link to="/results" className="text-link">
-                All results
+              <Link to="/results" className="btn btn-plate btn-sm">
+                Full lab results
+                <ArrowUpRight size={14} aria-hidden="true" />
               </Link>
             </div>
           </div>
 
           {apiError ? (
             <div className="callout callout-error" role="alert">
-              Could not load live benchmarks ({apiError}).
+              Could not load live benchmarks from <code className="mono">GET /api/results</code> ({apiError}).
             </div>
           ) : (
-            <div className="ledger-grid">
-              <div className="ledger-cell">
-                <span className="ledger-label">F1 at IoU 0.3</span>
-                <span className="ledger-number accent mono">
-                  <CountUp value={f1?.value} decimals={3} />
-                </span>
-                <span className="ledger-sub mono">
-                  {f1?.baseline_formatted ? (
-                    <>
-                      <strong>{formatDelta(f1.delta_pct)}</strong> vs {f1.baseline_formatted} baseline
-                    </>
-                  ) : (
-                    'Loading…'
-                  )}
-                </span>
-              </div>
-
-              <div className="ledger-cell">
-                <span className="ledger-label">Mean count error</span>
-                <span className="ledger-number mono">
-                  <CountUp value={countErr?.value} decimals={1} />
-                </span>
-                <span className="ledger-sub mono">
-                  {countErr?.baseline_formatted ? (
-                    <>
-                      <strong>{formatDelta(countErr.delta_pct)}</strong> vs{' '}
-                      {countErr.baseline_formatted} boxes/cell
-                    </>
-                  ) : (
-                    'Loading…'
-                  )}
-                </span>
-              </div>
-
-              <div className="ledger-cell">
-                <span className="ledger-label">Box-union IoU (primary)</span>
-                <span className="ledger-number mono">
-                  <CountUp value={iou?.mean} decimals={3} />
-                </span>
-                <span className="ledger-sub mono">
-                  {iou?.std_formatted
-                    ? `± ${iou.std_formatted} (baseline ${iou.baseline_formatted})`
-                    : 'Loading…'}
-                </span>
-              </div>
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* Editorial Pipeline Index — Open horizontal hairline rows */}
-      <section className="ledger-section" style={{ borderBottom: 'none' }}>
-        <div className="wrap">
-          <div className="ledger-head">
-            <div>
-              <h2 style={{ margin: '0 0 6px', fontSize: 'clamp(1.4rem, 2.2vw, 1.9rem)', letterSpacing: '-0.03em' }}>
-                Three deterministic pipelines
-              </h2>
-              <p style={{ margin: 0, fontSize: 14, color: 'var(--text-muted)' }}>
-                Loaded directly from YAML configs with automatic width scaling (
-                <code className="mono">reference_width: 1024</code>).
-              </p>
-            </div>
-            <Link to="/how-it-works" className="text-link">
-              Pipeline walkthrough
-            </Link>
-          </div>
-
-          <div className="index-list">
-            {pipelines.map((pipe) => (
-              <div key={pipe.id} className="index-row">
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                  <strong style={{ fontSize: 18, letterSpacing: '-0.02em' }}>{pipe.label}</strong>
-                  <span className="mono" style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
-                    {pipe.config_path}
-                    {pipe.is_tuned ? ' · tuned' : ''}
+            <div className="bento-metrics">
+              {/* Dominant Cobalt Hero Metric Plate */}
+              <div className="metric-hero-plate">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+                  <span style={{ fontSize: 15, fontWeight: 700 }}>F1 at IoU 0.3</span>
+                  <span
+                    className="mono"
+                    style={{
+                      fontSize: 11.5,
+                      padding: '3px 8px',
+                      background: 'rgba(255,255,255,0.16)',
+                      borderRadius: 3,
+                    }}
+                  >
+                    greedy 1-to-1
                   </span>
                 </div>
 
-                <div style={{ fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.55 }}>
-                  {pipe.description}
+                <div className="metric-giant tabular">
+                  <CountUp value={f1?.value} decimals={3} />
                 </div>
 
-                <div className="index-row-actions">
-                  <Link to={`/demo?pipeline=${pipe.id}`} className="text-link">
-                    Run live
-                  </Link>
-                  <Link to={`/how-it-works?pipeline=${pipe.id}`} className="text-link">
-                    Stages
+                <div className="mono" style={{ fontSize: 13, opacity: 0.94 }}>
+                  {f1?.baseline_formatted
+                    ? `${formatDelta(f1.delta_pct)} vs ${f1.baseline_formatted} Baseline 2`
+                    : 'Reading experiment log…'}
+                </div>
+              </div>
+
+              {/* Right Precision Specification Plates */}
+              <div className="bento-right-stack">
+                <div className="metric-sub-plate">
+                  <span style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--ink-muted)' }}>
+                    Mean count error
+                  </span>
+                  <div className="metric-med tabular">
+                    <CountUp value={countErr?.value} decimals={1} />
+                  </div>
+                  <div className="mono" style={{ fontSize: 12, color: 'var(--ink-secondary)' }}>
+                    {countErr?.baseline_formatted ? (
+                      <>
+                        <strong style={{ color: 'var(--cobalt)' }}>
+                          {formatDelta(countErr.delta_pct)}
+                        </strong>{' '}
+                        vs {countErr.baseline_formatted} boxes/cell
+                      </>
+                    ) : (
+                      'Loading…'
+                    )}
+                  </div>
+                </div>
+
+                <div className="metric-sub-plate">
+                  <span style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--ink-muted)' }}>
+                    Box-union IoU (primary)
+                  </span>
+                  <div className="metric-med tabular">
+                    <CountUp value={iou?.mean} decimals={3} />
+                  </div>
+                  <div className="mono" style={{ fontSize: 12, color: 'var(--ink-secondary)' }}>
+                    {iou?.std_formatted
+                      ? `± ${iou.std_formatted} (baseline ${iou.baseline_formatted})`
+                      : 'Loading…'}
+                  </div>
+                </div>
+
+                <div className="metric-full-note">
+                  <span style={{ fontSize: 13.5, color: 'var(--ink-secondary)', maxWidth: '58ch' }}>
+                    <strong style={{ color: 'var(--ink)' }}>Zero hard-coded results:</strong> as
+                    tuned <code className="mono">configs/tuned/</code> runs and held-out test rows
+                    land in <code className="mono">experiment_log.csv</code>, every headline and
+                    table updates automatically.
+                  </span>
+                  <Link to="/results" className="btn btn-primary btn-sm">
+                    Inspect studies
                   </Link>
                 </div>
               </div>
-            ))}
+            </div>
+          )}
+
+          {/* Three Hardware Pipeline Cartridges */}
+          <div className="section-bar" style={{ marginTop: 48 }}>
+            <div>
+              <h2 className="section-heading">Three deterministic pipelines</h2>
+              <p style={{ margin: '6px 0 0', fontSize: 14, color: 'var(--ink-muted)' }}>
+                YAML-configured classical vision chains with automatic width scaling (
+                <code className="mono">reference_width: 1024</code>).
+              </p>
+            </div>
+            <Link to="/how-it-works" className="btn btn-plate btn-sm">
+              Walk stage by stage
+              <ArrowUpRight size={14} aria-hidden="true" />
+            </Link>
+          </div>
+
+          <div className="cartridge-grid">
+            {pipelines.map((pipe) => {
+              const isC = pipe.id === 'c';
+              const ops = pipe.stages.filter((s) => s.id !== 'input' && s.id !== 'decision');
+              return (
+                <article
+                  key={pipe.id}
+                  className={`cartridge${isC ? ' cartridge-featured' : ''}`}
+                >
+                  <div className="cartridge-head">
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <span className="cartridge-id">{pipe.id.toUpperCase()}</span>
+                      <h3 style={{ margin: 0, fontSize: 19, fontWeight: 800, letterSpacing: '-0.025em' }}>
+                        {pipe.label}
+                      </h3>
+                    </div>
+                    {pipe.has_frequency_notch && (
+                      <span className="stamp stamp-cobalt">FFT Notch</span>
+                    )}
+                  </div>
+
+                  <p style={{ margin: 0, fontSize: 14, lineHeight: 1.52, color: 'var(--ink-secondary)' }}>
+                    {pipe.description}
+                  </p>
+
+                  <div className="stage-chips" aria-label={`${pipe.label} stages`}>
+                    {ops.map((st) => (
+                      <span key={st.id} className="stage-chip">
+                        {st.title}
+                      </span>
+                    ))}
+                  </div>
+
+                  <div
+                    style={{
+                      marginTop: 'auto',
+                      paddingTop: 12,
+                      borderTop: '1px solid var(--rule-soft)',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: 10,
+                    }}
+                  >
+                    <span className="mono" style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
+                      {pipe.config_path}
+                    </span>
+                    <div style={{ display: 'flex', gap: 8 }}>
+                      <Link to={`/demo?pipeline=${pipe.id}`} className="btn btn-primary btn-sm">
+                        Run live
+                      </Link>
+                      <Link to={`/how-it-works?pipeline=${pipe.id}`} className="btn btn-plate btn-sm">
+                        Stages
+                      </Link>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         </div>
       </section>

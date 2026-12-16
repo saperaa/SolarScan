@@ -1,38 +1,59 @@
 :root {
-  /* True pitch-black EL optical chamber + calibrated hairline system */
-  --bg-void: #000000;
-  --bg-chamber: #050709;
-  --bg-surface: #0B0E12;
-  --bg-elevated: #12171E;
-  --bg-hover: #181F29;
+  /* Cleanroom Matte Anodized Aluminum Chassis + Recessed Optical Dark-Chamber */
+  --chassis: #EAECE8;
+  --chassis-deep: #DFE2DC;
+  --plate: #F7F8F5;
+  --plate-pure: #FFFFFF;
 
-  --rule-hair: rgba(241, 244, 248, 0.11);
-  --rule-mid: rgba(241, 244, 248, 0.22);
-  --border-control: #627287;
-  --border-strong: #8799B0;
+  /* Recessed EL Optical Dark-Chamber (ONLY where real NIR silicon & FFT scopes live) */
+  --chamber: #090C10;
+  --chamber-panel: #10151C;
+  --chamber-line: rgba(235, 241, 248, 0.14);
+  --chamber-text: #EEF2F7;
+  --chamber-muted: #98A6B8;
 
-  --text-primary: #F4F6F9;
-  --text-secondary: #B4BECA;
-  --text-muted: #8E9BAA;
+  /* Architectural Ink & Machined Rules (WCAG AAA on --chassis and --plate) */
+  --ink: #111317;
+  --ink-secondary: #2F3640;
+  --ink-muted: #4A525D;
+  --rule: #111317;
+  --rule-soft: rgba(17, 19, 23, 0.16);
+  --rule-mid: rgba(17, 19, 23, 0.34);
 
-  /* Single sharp lithography amber optical accent */
-  --accent: #F5A623;
-  --accent-hot: #FFD480;
-  --accent-soft: rgba(245, 166, 35, 0.12);
-  --accent-glow: rgba(245, 166, 35, 0.42);
-  --on-accent: #050709;
+  /* Zeiss / International Optical Cobalt (Primary interactive signal on aluminum) */
+  --cobalt: #003EFF;
+  --cobalt-hover: #0030CC;
+  --cobalt-soft: rgba(0, 62, 255, 0.09);
+  --on-cobalt: #FFFFFF;
 
-  /* Secondary ground-truth overlay only (always paired with dashed stroke + GT tag) */
-  --gt-cyan: #38BDF8;
-  --gt-cyan-soft: rgba(56, 189, 248, 0.13);
+  /* Photonic Laser Amber (Strictly inside the #090C10 optical dark chamber & warnings) */
+  --laser: #FF9F0A;
+  --laser-hot: #FFD480;
+  --laser-soft: rgba(255, 159, 10, 0.15);
 
-  --status-ok: #34D399;
-  --status-danger: #F87171;
+  /* Ground truth XML overlay (dashed cyan + GT tag) */
+  --gt-cyan: #22D3EE;
+  --gt-cyan-dark: #0369A1;
+  --gt-cyan-soft: rgba(34, 211, 238, 0.14);
 
-  --font-sans: 'Schibsted Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* Semantic Status (high contrast on light plates) */
+  --ok: #047857;
+  --ok-bright: #34D399;
+  --warn: #B45309;
+  --warn-bg: #FEF3C7;
+  --danger: #DC2626;
+  --danger-bg: #FEE2E2;
 
-  --nav-h: 56px;
-  --max-w: 1400px;
+  /* Distinctive Two-Font Instrument Pair: Bricolage Grotesque + Airbus B612 Mono */
+  --font-sans: 'Bricolage Grotesque', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'B612 Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --nav-h: 64px;
+  --max-w: 1380px;
+  --radius-chassis: 6px;
+  --radius-ctl: 4px;
+  --shadow-plate: 3px 3px 0 #111317;
+  --shadow-plate-sm: 2px 2px 0 #111317;
+  --shadow-recess: inset 0 2px 14px rgba(0, 0, 0, 0.72), 0 0 0 1.5px #111317;
   --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }

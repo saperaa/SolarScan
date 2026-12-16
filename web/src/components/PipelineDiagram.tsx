@@ -12,57 +12,71 @@ export function PipelineDiagram({
   onSelectStage,
 }: PipelineDiagramProps) {
   return (
-    <div role="list" aria-label={`${pipeline.label} typed stage flow`}>
+    <div className="flow-plate" role="region" aria-label={`${pipeline.label} typed signal flow`}>
       <div
         style={{
           display: 'flex',
           justifyContent: 'space-between',
-          alignItems: 'baseline',
-          paddingBottom: 10,
-          fontSize: 12.5,
-          color: 'var(--text-muted)',
+          alignItems: 'center',
+          padding: '10px 14px',
+          background: 'var(--chassis)',
+          borderBottom: '1.5px solid var(--ink)',
+          fontSize: 12,
+          fontWeight: 700,
         }}
       >
-        <strong style={{ color: 'var(--text-primary)' }}>{pipeline.label} flow</strong>
-        <span className="mono">
-          {pipeline.reference_width ? `ref ${pipeline.reference_width} px` : 'unscaled'} · float64
-          internal
+        <span>Typed stage pipeline</span>
+        <span className="mono" style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
+          {pipeline.config_path}
         </span>
       </div>
 
-      <div className="flow-list">
-        {pipeline.stages.map((stage, idx) => {
-          const isActive = activeStageId === stage.id;
-          return (
-            <button
-              key={stage.id}
-              type="button"
-              role="listitem"
-              aria-current={isActive ? 'step' : undefined}
-              className={`flow-step${isActive ? ' active' : ''}`}
-              onClick={() => onSelectStage(stage.id)}
+      {pipeline.stages.map((stage, idx) => {
+        const isActive = activeStageId === stage.id;
+        return (
+          <button
+            key={stage.id}
+            type="button"
+            className={`flow-step${isActive ? ' active' : ''}`}
+            aria-current={isActive ? 'step' : undefined}
+            onClick={() => onSelectStage(stage.id)}
+          >
+            <span
+              className="mono"
+              style={{
+                fontSize: 11,
+                fontWeight: 700,
+                color: isActive ? '#ffffff' : 'var(--cobalt)',
+              }}
             >
-              <span className="mono" style={{ color: isActive ? 'var(--accent)' : 'var(--text-muted)' }}>
-                {String(idx + 1).padStart(2, '0')}
-              </span>
-              <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{stage.title}</span>
-              <span className="mono" style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
-                {stage.operations.join(' · ')}
-              </span>
-              <span
-                className="mono"
-                style={{
-                  fontSize: 11,
-                  color: isActive ? 'var(--accent)' : 'var(--text-secondary)',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                → {stage.output_type}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+              {String(idx + 1).padStart(2, '0')}
+            </span>
+            <span style={{ fontWeight: 700 }}>{stage.title}</span>
+            <span
+              className="mono"
+              style={{
+                fontSize: 11,
+                color: isActive ? 'rgba(255,255,255,0.88)' : 'var(--ink-muted)',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {stage.operations.join(' + ')}
+            </span>
+            <span
+              className="mono"
+              style={{
+                fontSize: 10.5,
+                color: isActive ? '#ffffff' : 'var(--ink-secondary)',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {stage.output_type}
+            </span>
+          </button>
+        );
+      })}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
+import { ArrowUpRight } from 'lucide-react';
 import {
   analyzeCell,
   fetchPipelines,
@@ -50,7 +51,7 @@ function explainStage(stage: PipelineStageBlock, pipeId: PipelineKey): string {
     case 'decision':
       return 'Applies the explicit decision rule (count > 0 -> "defective", else "ok"), matching PipelineResult.decision across every pipeline.';
     default:
-      return stage.operations.join(' · ');
+      return stage.operations.join(' + ');
   }
 }
 
@@ -182,12 +183,12 @@ export function HowItWorksPage() {
         <div className="wrap">
           <h1 className="page-title">Stage by stage through the silicon wafer.</h1>
           <p className="page-lead">
-            Pipelines run in a fixed sequence:{' '}
+            Every pipeline executes in a fixed typed sequence:{' '}
             <code className="mono">
               enhancement → restoration → frequency → segmentation → morphology → measurement
             </code>
-            . The frequency-domain busbar notch belongs to Pipeline C; switch pipelines below to
-            walk the exact stages and YAML parameters of A, B, or C on dev cell{' '}
+            . The frequency-domain busbar notch belongs to Pipeline C; switch channels below to walk
+            the exact stages and YAML parameters of A, B, or C on dev cell{' '}
             <code className="mono">img000006</code>.
           </p>
         </div>
@@ -195,8 +196,8 @@ export function HowItWorksPage() {
 
       <div className="wrap">
         <div className="story-toolbar">
-          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 16 }}>
-            <div className="inline-pipe-tabs" role="radiogroup" aria-label="Select pipeline">
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 14 }}>
+            <div className="channel-switch" role="radiogroup" aria-label="Select pipeline">
               {(['a', 'b', 'c'] as PipelineKey[]).map((key) => {
                 const info = pipelines.find((p) => p.id === key);
                 const isSelected = selectedPipeline === key;
@@ -206,8 +207,7 @@ export function HowItWorksPage() {
                     type="button"
                     role="radio"
                     aria-checked={isSelected}
-                    className={`inline-pipe-tab${isSelected ? ' active' : ''}`}
-                    style={{ padding: '0 14px', minHeight: 40, fontSize: 13.5 }}
+                    className={`channel-btn${isSelected ? ' active' : ''}`}
                     onClick={() => handlePipelineSwitch(key)}
                   >
                     Pipeline {key.toUpperCase()}
@@ -218,7 +218,7 @@ export function HowItWorksPage() {
             </div>
 
             {currentPipeline && (
-              <span className="mono" style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+              <span className="stamp">
                 {currentPipeline.config_path}
                 {currentPipeline.is_tuned ? ' · tuned' : ''}
               </span>
@@ -227,7 +227,7 @@ export function HowItWorksPage() {
 
           <button
             type="button"
-            className={`action action-quiet${showSvg ? ' active' : ''}`}
+            className={`btn btn-plate btn-sm${showSvg ? ' active' : ''}`}
             onClick={() => setShowSvg((v) => !v)}
           >
             {showSvg ? 'Interactive flow' : 'View report SVG'}
@@ -241,14 +241,14 @@ export function HowItWorksPage() {
             ({pipelinesError}).
           </div>
         ) : !currentPipeline ? (
-          <div style={{ minHeight: '92vh', padding: '44px 0', color: 'var(--text-muted)' }} className="mono">
+          <div style={{ minHeight: '92vh', padding: '44px 0', color: 'var(--ink-muted)' }} className="mono">
             Loading Pipeline {selectedPipeline.toUpperCase()} stages…
           </div>
         ) : (
           <div className="story-columns">
             <div className="story-sticky-col">
-              <div className="specimen-bloom-halo" style={{ maxWidth: 560, margin: 0 }}>
-                <div className="optical-frame" style={{ aspectRatio: '1 / 1', cursor: 'default' }}>
+              <div className="story-chamber">
+                <div className="optical-frame" style={{ aspectRatio: '1 / 1', maxWidth: '100%', cursor: 'default' }}>
                   <AnimatePresence mode="wait">
                     <motion.img
                       key={`${selectedPipeline}-${activeStageId}-${visual.showBoxes}`}
@@ -277,11 +277,11 @@ export function HowItWorksPage() {
                           width={Math.max(1, box[2] - box[0] + 1)}
                           height={Math.max(1, box[3] - box[1] + 1)}
                           fill="none"
-                          stroke="#F5A623"
+                          stroke="#FF9F0A"
                           strokeOpacity={
                             box[2] - box[0] > imgW * 0.9 && box[3] - box[1] > imgH * 0.9
                               ? 0.25
-                              : 0.9
+                              : 0.92
                           }
                           strokeWidth="1.6"
                         />
@@ -303,7 +303,7 @@ export function HowItWorksPage() {
               </div>
 
               {showSvg ? (
-                <div style={{ background: '#F8FAFC', padding: 16 }}>
+                <div className="plate" style={{ background: '#ffffff', padding: 16 }}>
                   <img
                     src={`/figures/pipeline_${selectedPipeline}.svg`}
                     alt={`Report typed block diagram for ${currentPipeline.label}`}
@@ -349,36 +349,36 @@ export function HowItWorksPage() {
                         width: '100%',
                       }}
                     >
-                      <span style={{ fontSize: 21, fontWeight: 700, letterSpacing: '-0.025em' }}>
-                        <span className="mono" style={{ color: 'var(--accent)', marginRight: 10, fontSize: 14 }}>
+                      <span style={{ fontSize: 20, fontWeight: 800, letterSpacing: '-0.025em', color: 'var(--ink)' }}>
+                        <span className="mono" style={{ color: 'var(--cobalt)', marginRight: 10, fontSize: 13 }}>
                           {String(idx + 1).padStart(2, '0')}
                         </span>
                         {stage.title}
                       </span>
-                      <span className="mono" style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                      <span className="mono" style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>
                         → {stage.output_type}
                       </span>
                     </div>
 
-                    <div className="mono" style={{ fontSize: 12.5, color: 'var(--accent)' }}>
-                      {stage.operations.join('  ·  ')}
+                    <div className="mono" style={{ fontSize: 12, fontWeight: 700, color: 'var(--cobalt)' }}>
+                      {stage.operations.join('  +  ')}
                       {stageTiming != null && (
-                        <span style={{ color: 'var(--text-muted)', marginLeft: 10 }}>
+                        <span style={{ color: 'var(--ink-muted)', fontWeight: 400, marginLeft: 10 }}>
                           ({Math.round(stageTiming * 1000)} ms)
                         </span>
                       )}
                     </div>
 
-                    <p style={{ margin: 0, fontSize: 15, lineHeight: 1.62, color: 'var(--text-secondary)' }}>
+                    <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.6, color: 'var(--ink-secondary)' }}>
                       {explainStage(stage, selectedPipeline)}
                     </p>
                   </button>
                 );
               })}
 
-              <div className="callout callout-amber" style={{ marginTop: 24 }}>
-                <strong>Scale invariance (reference_width: 1024):</strong> Dev cells arrive at
-                1024×1024 (2,794 cells) or 512×512 (356 cells). Before running,{' '}
+              <div className="callout callout-cobalt" style={{ marginTop: 18 }}>
+                <strong style={{ color: 'var(--ink)' }}>Scale invariance (reference_width: 1024):</strong>{' '}
+                Dev cells arrive at 1024×1024 (2,794 cells) or 512×512 (356 cells). Before running,{' '}
                 <code className="mono">scale_config</code> scales odd window widths linearly (snapped
                 odd ≥ 3), <code className="mono">d0</code>/<code className="mono">sigma</code>{' '}
                 linearly, and <code className="mono">min_area</code> quadratically (<code className="mono">f²</code>).
@@ -387,32 +387,33 @@ export function HowItWorksPage() {
           </div>
         )}
 
-        {/* Frequency-Domain Busbar Notch Section */}
-        <section className="section-band" style={{ borderTop: '1px solid var(--rule-hair)' }}>
+        {/* Frequency-Domain Busbar Notch Lab */}
+        <section className="section-band" style={{ borderTop: '1.5px solid var(--ink)' }}>
           <div className="band-head">
             <div>
               <h2 className="band-title">Frequency-domain busbar notch</h2>
-              <p style={{ margin: '8px 0 0', fontSize: 15, color: 'var(--text-secondary)', maxWidth: '64ch' }}>
+              <p style={{ margin: '8px 0 0', fontSize: 15, color: 'var(--ink-secondary)', maxWidth: '64ch' }}>
                 Periodic horizontal busbars collapse into tight off-axis spikes in the 2-D Fourier
                 spectrum. Pipeline C rejects symmetric discs around those peaks while preserving
                 non-periodic crack energy.
               </p>
             </div>
-            <Link to="/demo?pipeline=c" className="text-link">
-              Run Pipeline C in Demo
+            <Link to="/demo?pipeline=c" className="btn btn-primary btn-sm">
+              Run Pipeline C live
+              <ArrowUpRight size={14} aria-hidden="true" />
             </Link>
           </div>
 
           <FrequencyExplorer />
 
-          <figure style={{ margin: '40px 0 0' }}>
+          <figure className="report-figure-plate">
             <img
               src="/figures/busbar_notch.webp"
               alt="Six-panel busbar notch analysis on dev cell img000006: original, notched, difference, log spectrum with peaks, notched spectrum, transfer function H"
               loading="lazy"
-              style={{ width: '100%', height: 'auto', border: '1px solid var(--rule-mid)' }}
+              style={{ width: '100%', height: 'auto', border: '1px solid var(--rule-soft)' }}
             />
-            <figcaption style={{ marginTop: 12, fontSize: 13, color: 'var(--text-muted)' }}>
+            <figcaption style={{ marginTop: 12, fontSize: 13, color: 'var(--ink-muted)' }}>
               Report figure (<code className="mono">experiments/figures/busbar_notch.png</code>,
               Omar Hany Elazab): 4 detected peaks, <code className="mono">d0 = 3</code>,{' '}
               <code className="mono">exclude = 10</code> on dev cell{' '}
@@ -423,27 +424,33 @@ export function HowItWorksPage() {
 
         {/* Why Classical DIP */}
         <section className="section-band" style={{ borderBottom: 'none' }}>
-          <h2 className="band-title" style={{ marginBottom: 24 }}>
+          <h2 className="band-title" style={{ marginBottom: 20 }}>
             Why classical image processing only
           </h2>
-          <div className="ledger-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))' }}>
+          <div className="cartridge-grid" style={{ marginTop: 0 }}>
             {[
               {
+                id: '01',
                 title: 'Zero training data',
                 body: 'No weights, no training split memorization, and parameters tied directly to physical scales (crack width, busbar period, shading gradient).',
               },
               {
+                id: '02',
                 title: 'Stage-by-stage auditability',
                 body: 'Every intermediate uint8 image and bool mask is inspectable directly, making failure modes on grain boundaries transparent.',
               },
               {
+                id: '03',
                 title: 'Deterministic CPU runtime',
                 body: 'Identical outputs across every run in ~0.1–0.45 s on standard CPU hardware with no GPU infrastructure.',
               },
             ].map((item) => (
-              <div key={item.title} className="ledger-cell">
-                <strong style={{ fontSize: 16 }}>{item.title}</strong>
-                <p style={{ margin: 0, fontSize: 14.5, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
+              <div key={item.id} className="cartridge">
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <span className="cartridge-id">{item.id}</span>
+                  <strong style={{ fontSize: 17 }}>{item.title}</strong>
+                </div>
+                <p style={{ margin: 0, fontSize: 14.5, color: 'var(--ink-secondary)', lineHeight: 1.58 }}>
                   {item.body}
                 </p>
               </div>

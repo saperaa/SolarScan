@@ -45,16 +45,18 @@ export function Layout() {
       <header className="topbar">
         <div className="wrap topbar-inner">
           <Link to="/" className="brand" aria-label="SolarScan home">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <rect x="2" y="2" width="20" height="20" stroke="#627287" strokeWidth="1.5" />
-              <line x1="2" y1="8.5" x2="22" y2="8.5" stroke="#26303D" strokeWidth="1.2" />
-              <line x1="2" y1="15.5" x2="22" y2="15.5" stroke="#26303D" strokeWidth="1.2" />
-              <rect x="8.5" y="9.5" width="7" height="5" stroke="#F5A623" strokeWidth="1.75" />
-            </svg>
+            <span className="brand-mark" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                <rect x="2" y="2" width="20" height="20" stroke="#98A6B8" strokeWidth="1.6" />
+                <line x1="2" y1="8.5" x2="22" y2="8.5" stroke="#3B4554" strokeWidth="1.2" />
+                <line x1="2" y1="15.5" x2="22" y2="15.5" stroke="#3B4554" strokeWidth="1.2" />
+                <rect x="8.5" y="9.5" width="7" height="5" stroke="#FF9F0A" strokeWidth="2" />
+              </svg>
+            </span>
             <span>SolarScan</span>
           </Link>
 
-          <nav className="nav-primary" aria-label="Primary navigation">
+          <nav className="nav-deck" aria-label="Primary navigation">
             {NAV_ITEMS.map((item) => {
               const isActive = item.end
                 ? location.pathname === item.to
@@ -64,22 +66,22 @@ export function Layout() {
                   key={item.to}
                   to={item.to}
                   end={item.end}
-                  className={`nav-link${isActive ? ' active' : ''}`}
+                  className={`nav-tab${isActive ? ' active' : ''}`}
                 >
-                  {item.label}
                   {isActive && (
                     <motion.span
-                      layoutId="nav-active-bar"
-                      className="nav-indicator"
-                      transition={{ type: 'spring', stiffness: 460, damping: 38 }}
+                      layoutId="nav-tab-active"
+                      className="nav-tab-bg"
+                      transition={{ type: 'spring', stiffness: 480, damping: 38 }}
                     />
                   )}
+                  <span>{item.label}</span>
                 </NavLink>
               );
             })}
           </nav>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <a
               href={REPO_URL}
               target="_blank"
@@ -146,7 +148,7 @@ export function Layout() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.18 }}
+            transition={{ duration: 0.16 }}
           >
             <Outlet />
           </motion.div>
@@ -156,11 +158,11 @@ export function Layout() {
       <footer className="colophon">
         <div className="wrap colophon-inner">
           <div>
-            <strong style={{ color: 'var(--text-primary)' }}>SolarScan</strong> — CSE281 Digital
-            Image Processing, Alamein International University.
+            <strong style={{ color: 'var(--ink)' }}>SolarScan</strong> — CSE281 Digital Image
+            Processing, Alamein International University. Classical DIP only.
           </div>
           <div className="colophon-links">
-            <span>PVEL-AD (Su et al., IEEE TII 2022)</span>
+            <span className="mono" style={{ fontSize: 12 }}>PVEL-AD (Su et al., IEEE TII 2022)</span>
             <Link to="/results">Results</Link>
             <Link to="/team">Team</Link>
             <a href={REPO_URL} target="_blank" rel="noreferrer">
