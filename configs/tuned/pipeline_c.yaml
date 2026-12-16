@@ -1,0 +1,26 @@
+# Tuned on 600 seeded dev images (seed 0) with
+# python -m src.tune; one factor at a time, selection rule in
+# src/tune.py. Search log:
+#   flatten ksize: | 51 -> IoU 0.1592, F1 0.0058, CE 81.8 | 101 -> IoU 0.1575, F1 0.0065, CE 71.7 | 201 -> IoU 0.1591, F1 0.0073, CE 58.5 | => keep 201 (was 101)
+#   adaptive C: | 5 -> IoU 0.1591, F1 0.0073, CE 58.5 | 10 -> IoU 0.1454, F1 0.0049, CE 146.7 | 20 -> IoU 0.1130, F1 0.0042, CE 232.1 | 40 -> IoU 0.0295, F1 0.0006, CE 101.2 | => keep 5 (was 5)
+#   adaptive block: | 51 -> IoU 0.1591, F1 0.0073, CE 58.5 | 101 -> IoU 0.1610, F1 0.0151, CE 23.1 | 201 -> IoU 0.1613, F1 0.0196, CE 16.7 | => keep 201 (was 51)
+#   closing size: | 3 -> IoU 0.1613, F1 0.0168, CE 20.2 | 5 -> IoU 0.1613, F1 0.0196, CE 16.7 | 7 -> IoU 0.1612, F1 0.0237, CE 13.2 | => keep 7 (was 5)
+#   min_area: | 30 -> IoU 0.1612, F1 0.0237, CE 13.2 | 60 -> IoU 0.1612, F1 0.0304, CE 9.7 | 120 -> IoU 0.1612, F1 0.0385, CE 7.1 | 240 -> IoU 0.1612, F1 0.0449, CE 5.7 | => keep 240 (was 30)
+#   min_area: | 200 -> IoU 0.1612, F1 0.0434, CE 6.0 | 400 -> IoU 0.1612, F1 0.0496, CE 4.9 | 800 -> IoU 0.1612, F1 0.0572, CE 3.9 | => keep 800 (was 240)
+#   min_area: | 800 -> IoU 0.1612, F1 0.0572, CE 3.9 | 1600 -> IoU 0.1612, F1 0.0768, CE 2.4 | 3200 -> IoU 0.1611, F1 0.0850, CE 1.9 | 6400 -> IoU 0.1610, F1 0.0927, CE 1.6 | => keep 6400 (was 800)
+#   min_area: | 6400 -> IoU 0.1610, F1 0.0927, CE 1.6 | 12800 -> IoU 0.1606, F1 0.1034, CE 1.2 | 25600 -> IoU 0.1608, F1 0.1096, CE 1.0 | 51200 -> IoU 0.1620, F1 0.1474, CE 0.8 | => keep 51200 (was 6400)
+#   pipeline_c tuned (sample): IoU 0.1620, F1 0.1474, CE 0.8
+name: pipeline_c_tuned
+seed: 0
+reference_width: 1024
+enhancement:
+- {op: flatten_background, ksize: 201}
+frequency:
+- {op: notch, target: busbars}
+segmentation: {method: adaptive, block_size: 201, c: 5}
+morphology:
+- {op: closing, shape: disk, size: 7}
+- {op: fill_holes}
+- {op: opening, shape: disk, size: 3}
+measurement: {min_area: 51200, max_aspect: 25}
+decision: {rule: count_greater_than, value: 0}

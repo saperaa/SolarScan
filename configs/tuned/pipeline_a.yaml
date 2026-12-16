@@ -1,0 +1,21 @@
+# Tuned on 600 seeded dev images (seed 0) with
+# python -m src.tune; one factor at a time, selection rule in
+# src/tune.py. Search log:
+#   gaussian ksize: | 3 -> IoU 0.2767, F1 0.0130, CE 54.1 | 5 -> IoU 0.2767, F1 0.0137, CE 50.8 | 7 -> IoU 0.2767, F1 0.0139, CE 50.2 | => keep 7 (was 5)
+#   opening shape: | square -> IoU 0.2767, F1 0.0139, CE 50.2 | disk -> IoU 0.2767, F1 0.0139, CE 50.5 | => keep disk (was square)
+#   opening size: | 3 -> IoU 0.2767, F1 0.0139, CE 50.5 | 5 -> IoU 0.2766, F1 0.0162, CE 42.2 | 7 -> IoU 0.2765, F1 0.0187, CE 34.5 | => keep 7 (was 3)
+#   min_area: | 20 -> IoU 0.2765, F1 0.0187, CE 34.5 | 50 -> IoU 0.2765, F1 0.0239, CE 26.3 | 100 -> IoU 0.2765, F1 0.0327, CE 18.4 | 200 -> IoU 0.2765, F1 0.0461, CE 12.1 | => keep 200 (was 20)
+#   min_area: | 200 -> IoU 0.2765, F1 0.0461, CE 12.1 | 400 -> IoU 0.2765, F1 0.0627, CE 8.0 | 800 -> IoU 0.2765, F1 0.0844, CE 4.8 | => keep 800 (was 200)
+#   min_area: | 800 -> IoU 0.2765, F1 0.0844, CE 4.8 | 1600 -> IoU 0.2764, F1 0.1245, CE 2.2 | 3200 -> IoU 0.2764, F1 0.1754, CE 1.0 | 6400 -> IoU 0.2764, F1 0.2327, CE 0.6 | => keep 6400 (was 800)
+#   min_area: | 6400 -> IoU 0.2764, F1 0.2327, CE 0.6 | 12800 -> IoU 0.2764, F1 0.2465, CE 0.6 | 25600 -> IoU 0.2764, F1 0.2471, CE 0.6 | 51200 -> IoU 0.2764, F1 0.2471, CE 0.6 | => keep 25600 (was 6400)
+#   pipeline_a tuned (sample): IoU 0.2764, F1 0.2471, CE 0.6
+name: pipeline_a_tuned
+seed: 0
+reference_width: 1024
+enhancement:
+- {op: contrast_stretch, low_pct: 1, high_pct: 99}
+- {op: gaussian, ksize: 7, sigma: 1.0}
+segmentation: {method: otsu, dark_objects: true}
+morphology:
+- {op: opening, shape: disk, size: 7}
+measurement: {min_area: 25600}

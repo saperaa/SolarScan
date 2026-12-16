@@ -142,3 +142,45 @@ Reading:
   busbar removal or a local threshold (Pipelines B and C, Ablation 2).
 - F1 stays far below 0.1: precision (0.007) is the bottleneck, not recall. This is what the
   morphology study and Ablation 4 target next.
+
+## Tuning Pipelines A, B, C (16–17 Dec 2026, Phase 4)
+
+`python -m src.tune` changes one factor at a time from `configs/pipeline_<x>.yaml` on a
+seeded sample of 600 dev images (seed 0), keeps the best value and moves on. Rule, fixed
+before running: highest box-union IoU; within 0.005 IoU, highest F1 @ 0.3, then lowest count
+error. `min_area` kept improving at the edge of its range, so it was extended (`--extend`)
+up to 51,200 px (5 % of a 1024² cell), where Pipeline A peaked and B and C were stopped.
+Every candidate is in `experiment_log.csv` (stage `tuning`); the search log is the header of
+each file in `configs/tuned/`.
+
+| Pipeline | Changed from the starting config |
+|---|---|
+| A | Gaussian 5 → 7; opening square 3 → disk 7; min_area 20 → 25,600 |
+| B | median 3 → 7; adaptive C 5 → 10, block 51 → 201; opening 3 → 7; min_area 20 → 51,200 |
+| C | flatten ksize 101 → 201; adaptive block 51 → 201; closing 5 → 7; min_area 30 → 51,200 |
+
+Tuned configs on the **full dev set** (3,150 images), `python -m src.tune --confirm`:
+
+| Pipeline | Box-union IoU (mean ± std) | F1 @ 0.3 | Precision | Recall | F1 @ 0.5 | Count error | Time / image |
+|---|---|---|---|---|---|---|---|
+| Baseline 2 | 0.273 ± 0.370 | 0.008 | 0.004 | 0.215 | 0.007 | 93.0 | 0.03 s |
+| Pipeline A (untuned) | 0.273 ± 0.370 | 0.013 | 0.007 | 0.214 | 0.012 | 51.7 | 0.10 s |
+| **Pipeline A tuned** | **0.270** ± 0.368 | **0.236** | **0.319** | 0.187 | **0.229** | **0.7** | 0.12 s |
+| Pipeline B tuned | 0.163 ± 0.289 | 0.149 | 0.210 | 0.115 | 0.133 | 0.9 | 0.71 s |
+| Pipeline C tuned | 0.172 ± 0.301 | 0.151 | 0.205 | 0.119 | 0.139 | 0.9 | 0.53 s |
+
+Reading:
+
+- **Tuning turns Pipeline A from noise into a detector.** F1 @ 0.3 rises from 0.013 to 0.236
+  (18×) and the count error falls from 51.7 to 0.7 per image, for a 0.003 drop in IoU.
+  The big lever is the area filter: almost every false region is small texture, while
+  in-scope defects are large dark regions, so precision goes from 0.007 to 0.319 while recall
+  only falls from 0.214 to 0.187.
+- **A stays the best pipeline.** The adaptive threshold in B and C marks local texture
+  everywhere; after the area filter they keep fewer correct boxes (recall ≈ 0.12) and their
+  IoU is 0.10 lower. They are also 4–6× slower.
+- **Final pipeline: `configs/tuned/pipeline_a.yaml`** (highest IoU, best on every box-level
+  metric, 0.12 s per image, so 1,000 test images take about 2 minutes).
+- Caveat: a 25,600 px minimum area means defects smaller than about 160 × 160 px on a 1024²
+  cell are never reported (thin finger interruptions, small cracks). The report must say so.
+- Times are with two runs in parallel on 2 CPU cores.
