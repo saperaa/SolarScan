@@ -10,6 +10,7 @@ from typing import Any
 import cv2
 import numpy as np
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 
 from api.pipelines import (
@@ -243,67 +244,74 @@ def create_app(
             raise HTTPException(status_code=500, detail=str(exc)) from exc
 
         image_bytes = await _read_bounded(image, MAX_IMAGE_BYTES, "Image")
-        gray = _load_uploaded_grayscale(image_bytes, image.filename)
-
-        result = run(gray, config)
-
-        ordered_stages: list[tuple[str, np.ndarray, float | None]] = [
-            ("input", gray, None),
-            *(
-                (stage_name, stage_img, result.timings_s.get(stage_name))
-                for stage_name, stage_img in result.stages.items()
-            ),
-            ("final_mask", result.mask, result.timings_s.get("measurement")),
-        ]
-        encoded_stages = [
-            {
-                "name": name,
-                "time_s": time_s,
-                **_encode_stage_png(stage_arr),
-            }
-            for name, stage_arr, time_s in ordered_stages
-        ]
-
-        ground_truth_payload: dict[str, Any] | None = None
+        xml_bytes: bytes | None = None
+        xml_filename: str | None = None
         if annotation is not None and annotation.filename:
             xml_bytes = await _read_bounded(annotation, MAX_XML_BYTES, "Annotation XML")
-            parsed_gt = _parse_uploaded_annotation(xml_bytes, annotation.filename)
-            gt_boxes = [box for _, box in parsed_gt]
-            prf_03 = _prf(*detection_prf(result.boxes, gt_boxes, iou_thr=0.3))
-            prf_05 = _prf(*detection_prf(result.boxes, gt_boxes, iou_thr=0.5))
-            ground_truth_payload = {
-                "count": len(gt_boxes),
-                "boxes": [list(box) for box in gt_boxes],
-                "objects": [
-                    {
-                        "class_name": class_name,
-                        "box": list(box),
-                        "in_scope": class_name in IN_SCOPE_CLASSES,
-                    }
-                    for class_name, box in parsed_gt
-                ],
-                "box_union_iou": box_union_iou(result.boxes, gt_boxes, gray.shape),
-                "count_error": count_error(result.count, len(gt_boxes)),
-                "detection_at_0_3": prf_03,
-                "detection_at_0_5": prf_05,
+            xml_filename = annotation.filename
+
+        def _compute_analyze() -> dict[str, Any]:
+            gray = _load_uploaded_grayscale(image_bytes, image.filename)
+            result = run(gray, config)
+
+            ordered_stages: list[tuple[str, np.ndarray, float | None]] = [
+                ("input", gray, None),
+                *(
+                    (stage_name, stage_img, result.timings_s.get(stage_name))
+                    for stage_name, stage_img in result.stages.items()
+                ),
+                ("final_mask", result.mask, result.timings_s.get("measurement")),
+            ]
+            encoded_stages = [
+                {
+                    "name": name,
+                    "time_s": time_s,
+                    **_encode_stage_png(stage_arr),
+                }
+                for name, stage_arr, time_s in ordered_stages
+            ]
+
+            ground_truth_payload: dict[str, Any] | None = None
+            if xml_bytes is not None:
+                parsed_gt = _parse_uploaded_annotation(xml_bytes, xml_filename)
+                gt_boxes = [box for _, box in parsed_gt]
+                prf_03 = _prf(*detection_prf(result.boxes, gt_boxes, iou_thr=0.3))
+                prf_05 = _prf(*detection_prf(result.boxes, gt_boxes, iou_thr=0.5))
+                ground_truth_payload = {
+                    "count": len(gt_boxes),
+                    "boxes": [list(box) for box in gt_boxes],
+                    "objects": [
+                        {
+                            "class_name": class_name,
+                            "box": list(box),
+                            "in_scope": class_name in IN_SCOPE_CLASSES,
+                        }
+                        for class_name, box in parsed_gt
+                    ],
+                    "box_union_iou": box_union_iou(result.boxes, gt_boxes, gray.shape),
+                    "count_error": count_error(result.count, len(gt_boxes)),
+                    "detection_at_0_3": prf_03,
+                    "detection_at_0_5": prf_05,
+                }
+
+            return {
+                "pipeline": key,
+                "pipeline_name": str(config.get("name", f"pipeline_{key}")),
+                "config_path": config_path.relative_to(repo_root).as_posix(),
+                "is_tuned": is_tuned,
+                "image_shape": [int(gray.shape[0]), int(gray.shape[1])],
+                "effective_config": scale_config(config, int(gray.shape[1])),
+                "decision": result.decision,
+                "count": result.count,
+                "area_pct": result.area_pct,
+                "boxes": [list(box) for box in result.boxes],
+                "timings_s": result.timings_s,
+                "total_time_s": float(sum(result.timings_s.values())),
+                "stages": encoded_stages,
+                "ground_truth": ground_truth_payload,
             }
 
-        return {
-            "pipeline": key,
-            "pipeline_name": str(config.get("name", f"pipeline_{key}")),
-            "config_path": config_path.relative_to(repo_root).as_posix(),
-            "is_tuned": is_tuned,
-            "image_shape": [int(gray.shape[0]), int(gray.shape[1])],
-            "effective_config": scale_config(config, int(gray.shape[1])),
-            "decision": result.decision,
-            "count": result.count,
-            "area_pct": result.area_pct,
-            "boxes": [list(box) for box in result.boxes],
-            "timings_s": result.timings_s,
-            "total_time_s": float(sum(result.timings_s.values())),
-            "stages": encoded_stages,
-            "ground_truth": ground_truth_payload,
-        }
+        return await run_in_threadpool(_compute_analyze)
 
     @app.post("/api/notch-preview")
     async def notch_preview(
@@ -322,79 +330,83 @@ def create_app(
             raise HTTPException(status_code=400, detail="exclude must be between 1 and 100.")
 
         image_bytes = await _read_bounded(image, MAX_IMAGE_BYTES, "Image")
-        gray = _load_uploaded_grayscale(image_bytes, image.filename)
-        height, width = gray.shape
 
-        peaks = frequency.find_spectrum_peaks(gray, n_peaks=n_peaks, exclude=exclude)
-        selected_indices = list(range(len(peaks)))
-        if active_peaks is not None and active_peaks.strip():
-            try:
-                parsed = json.loads(active_peaks)
-                if not isinstance(parsed, list) or not all(
-                    isinstance(i, int) for i in parsed
-                ):
-                    raise ValueError("active_peaks must be a JSON list of integers")
-                selected_indices = [i for i in parsed if 0 <= i < len(peaks)]
-            except (json.JSONDecodeError, ValueError) as exc:
-                raise HTTPException(status_code=400, detail=str(exc)) from exc
+        def _compute_notch() -> dict[str, Any]:
+            gray = _load_uploaded_grayscale(image_bytes, image.filename)
+            height, width = gray.shape
 
-        selected_peaks = [peaks[i] for i in selected_indices]
-        transfer_h = frequency.notch_filter(gray.shape, selected_peaks, d0)
-        notched = frequency.apply_frequency_filter(gray, transfer_h)
+            peaks = frequency.find_spectrum_peaks(gray, n_peaks=n_peaks, exclude=exclude)
+            selected_indices = list(range(len(peaks)))
+            if active_peaks is not None and active_peaks.strip():
+                try:
+                    parsed = json.loads(active_peaks)
+                    if not isinstance(parsed, list) or not all(
+                        isinstance(i, int) for i in parsed
+                    ):
+                        raise ValueError("active_peaks must be a JSON list of integers")
+                    selected_indices = [i for i in parsed if 0 <= i < len(peaks)]
+                except (json.JSONDecodeError, ValueError) as exc:
+                    raise HTTPException(status_code=400, detail=str(exc)) from exc
 
-        spec_before = frequency.log_spectrum(gray)
-        spec_after = frequency.log_spectrum(notched)
-        vmax = float(spec_before.max())
+            selected_peaks = [peaks[i] for i in selected_indices]
+            transfer_h = frequency.notch_filter(gray.shape, selected_peaks, d0)
+            notched = frequency.apply_frequency_filter(gray, transfer_h)
 
-        power = np.abs(frequency.dft_centered(gray)) ** 2
-        power[height // 2, width // 2] = 0.0
-        total_power = float(power.sum())
-        energy_removed_pct = (
-            float(100.0 * power[transfer_h == 0].sum() / total_power)
-            if total_power > 0
-            else 0.0
-        )
+            spec_before = frequency.log_spectrum(gray)
+            spec_after = frequency.log_spectrum(notched)
+            vmax = float(spec_before.max())
 
-        peak_items = []
-        for idx, (row, col) in enumerate(peaks):
-            sym_row = 2 * (height // 2) - row
-            sym_col = 2 * (width // 2) - col
-            dr = row - height // 2
-            dc = col - width // 2
-            cycles = float(np.hypot(dr / height, dc / width))
-            period_px = round(1.0 / cycles, 1) if cycles > 0 else None
-            peak_items.append(
-                {
-                    "index": idx,
-                    "active": idx in selected_indices,
-                    "row": row,
-                    "col": col,
-                    "row_norm": row / height,
-                    "col_norm": col / width,
-                    "sym_row": sym_row,
-                    "sym_col": sym_col,
-                    "sym_row_norm": sym_row / height,
-                    "sym_col_norm": sym_col / width,
-                    "offset": [dr, dc],
-                    "period_px": period_px,
-                }
+            power = np.abs(frequency.dft_centered(gray)) ** 2
+            power[height // 2, width // 2] = 0.0
+            total_power = float(power.sum())
+            energy_removed_pct = (
+                float(100.0 * power[transfer_h == 0].sum() / total_power)
+                if total_power > 0
+                else 0.0
             )
 
-        return {
-            "image_shape": [height, width],
-            "n_peaks": n_peaks,
-            "d0": d0,
-            "exclude": exclude,
-            "energy_removed_pct": round(energy_removed_pct, 2),
-            "peaks": peak_items,
-            "original_png_base64": _encode_stage_png(gray)["png_base64"],
-            "notched_png_base64": _encode_stage_png(notched)["png_base64"],
-            "spectrum_before_png_base64": _encode_spectrum_png(spec_before, vmax),
-            "spectrum_after_png_base64": _encode_spectrum_png(spec_after, vmax),
-            "transfer_h_png_base64": _encode_stage_png(
-                (transfer_h * 255.0).astype(np.uint8)
-            )["png_base64"],
-        }
+            peak_items = []
+            for idx, (row, col) in enumerate(peaks):
+                sym_row = 2 * (height // 2) - row
+                sym_col = 2 * (width // 2) - col
+                dr = row - height // 2
+                dc = col - width // 2
+                cycles = float(np.hypot(dr / height, dc / width))
+                period_px = round(1.0 / cycles, 1) if cycles > 0 else None
+                peak_items.append(
+                    {
+                        "index": idx,
+                        "active": idx in selected_indices,
+                        "row": row,
+                        "col": col,
+                        "row_norm": row / height,
+                        "col_norm": col / width,
+                        "sym_row": sym_row,
+                        "sym_col": sym_col,
+                        "sym_row_norm": sym_row / height,
+                        "sym_col_norm": sym_col / width,
+                        "offset": [dr, dc],
+                        "period_px": period_px,
+                    }
+                )
+
+            return {
+                "image_shape": [height, width],
+                "n_peaks": n_peaks,
+                "d0": d0,
+                "exclude": exclude,
+                "energy_removed_pct": round(energy_removed_pct, 2),
+                "peaks": peak_items,
+                "original_png_base64": _encode_stage_png(gray)["png_base64"],
+                "notched_png_base64": _encode_stage_png(notched)["png_base64"],
+                "spectrum_before_png_base64": _encode_spectrum_png(spec_before, vmax),
+                "spectrum_after_png_base64": _encode_spectrum_png(spec_after, vmax),
+                "transfer_h_png_base64": _encode_stage_png(
+                    (transfer_h * 255.0).astype(np.uint8)
+                )["png_base64"],
+            }
+
+        return await run_in_threadpool(_compute_notch)
 
     return app
 
