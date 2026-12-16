@@ -41,84 +41,77 @@ export function TeamPage() {
             </p>
           </div>
 
-          <a href={REPO_URL} target="_blank" rel="noreferrer" className="btn btn-primary">
+          <a href={REPO_URL} target="_blank" rel="noreferrer" className="pill-btn pill-lumen">
             Repository on GitHub
             <ArrowUpRight size={15} aria-hidden="true" />
           </a>
         </div>
       </header>
 
-      <div className="wrap" style={{ paddingBottom: 64 }}>
-        <section className="dossier-grid" aria-label="Team members">
+      <div className="wrap" style={{ paddingBottom: 72 }}>
+        <section className="credits-list" aria-label="Team members">
           {TEAM_MEMBERS.map((member) => (
-            <article key={member.github} className="dossier-card">
-              <div className="dossier-head">
-                <div>
-                  <h2 style={{ margin: '0 0 4px', fontSize: 22, fontWeight: 800, letterSpacing: '-0.025em' }}>
-                    {member.name}
-                  </h2>
-                  <a
-                    href={member.githubUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="mono"
-                    style={{
-                      fontSize: 12.5,
-                      fontWeight: 700,
-                      color: 'var(--cobalt)',
-                      textDecoration: 'none',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 4,
-                    }}
-                  >
-                    {member.github}
-                    <ArrowUpRight size={13} aria-hidden="true" />
-                  </a>
-                </div>
-
-                <div style={{ display: 'flex', gap: 6 }}>
+            <div key={member.github} className="credit-row">
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <h2 className="display" style={{ margin: 0, fontSize: 23, fontWeight: 700, letterSpacing: '-0.025em' }}>
+                  {member.name}
+                </h2>
+                <a
+                  href={member.githubUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mono"
+                  style={{
+                    fontSize: 12.5,
+                    color: 'var(--cyan)',
+                    textDecoration: 'none',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 4,
+                    width: 'fit-content',
+                  }}
+                >
+                  {member.github}
+                  <ArrowUpRight size={13} aria-hidden="true" />
+                </a>
+                <div style={{ display: 'flex', gap: 6, marginTop: 4 }}>
                   {member.roles.map((r) => (
-                    <span key={r.number} className="stamp stamp-cobalt">
-                      R{r.number}
+                    <span key={r.number} className="meta-chip meta-chip-cyan">
+                      Role {r.number}
                     </span>
                   ))}
                 </div>
               </div>
 
-              <div className="dossier-body">
+              <div className="credit-roles">
                 {member.roles.map((role) => (
-                  <div key={role.number} className="role-block">
+                  <div key={role.number} className="credit-role-item">
                     <strong style={{ fontSize: 15.5, color: 'var(--ink)' }}>
                       Role {role.number} — {role.title}
                     </strong>
-                    <div style={{ fontSize: 13.5, color: 'var(--ink-secondary)' }}>
-                      <span style={{ fontWeight: 600, color: 'var(--ink-muted)' }}>Owns: </span>
+                    <div style={{ fontSize: 13.5, color: 'var(--ink-soft)' }}>
+                      <span style={{ color: 'var(--ink-muted)' }}>Owns: </span>
                       <span className="mono" style={{ fontSize: 12 }}>
                         {role.files.join(', ')}
                       </span>
                     </div>
-                    <div style={{ fontSize: 13.5, color: 'var(--ink-secondary)' }}>
-                      <span style={{ fontWeight: 600, color: 'var(--ink-muted)' }}>
-                        NumPy implementations:{' '}
-                      </span>
+                    <div style={{ fontSize: 13.5, color: 'var(--ink-soft)' }}>
+                      <span style={{ color: 'var(--ink-muted)' }}>NumPy implementations: </span>
                       {role.numpyImplementations.join(' / ')}
                     </div>
-                    <div style={{ fontSize: 13.5, color: 'var(--ink-secondary)' }}>
-                      <span style={{ fontWeight: 600, color: 'var(--ink-muted)' }}>
-                        Main experiment:{' '}
-                      </span>
+                    <div style={{ fontSize: 13.5, color: 'var(--ink-soft)' }}>
+                      <span style={{ color: 'var(--ink-muted)' }}>Main experiment: </span>
                       {role.mainExperiment}
                     </div>
                   </div>
                 ))}
               </div>
-            </article>
+            </div>
           ))}
         </section>
 
         {/* PVEL-AD Citation & Academic Licence */}
-        <section className="cite-plate" aria-labelledby="citation-heading">
+        <section className="cite-block" aria-labelledby="citation-heading">
           <div
             style={{
               display: 'flex',
@@ -134,7 +127,7 @@ export function TeamPage() {
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               <button
                 type="button"
-                className="btn btn-plate btn-sm"
+                className="pill-btn pill-glass pill-sm"
                 onClick={() => handleCopy('plain', PVEL_AD_CITATION)}
               >
                 {copied === 'plain' ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
@@ -142,7 +135,7 @@ export function TeamPage() {
               </button>
               <button
                 type="button"
-                className="btn btn-plate btn-sm"
+                className="pill-btn pill-glass pill-sm"
                 onClick={() => handleCopy('bibtex', PVEL_AD_BIBTEX)}
               >
                 {copied === 'bibtex' ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
@@ -151,7 +144,7 @@ export function TeamPage() {
             </div>
           </div>
 
-          <p style={{ margin: 0, fontSize: 15, color: 'var(--ink-secondary)', maxWidth: '74ch' }}>
+          <p style={{ margin: 0, fontSize: 15, color: 'var(--ink-soft)', maxWidth: '74ch' }}>
             {PVEL_AD_CITATION}
           </p>
 

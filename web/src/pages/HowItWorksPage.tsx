@@ -181,14 +181,14 @@ export function HowItWorksPage() {
     <div>
       <header className="page-header">
         <div className="wrap">
-          <h1 className="page-title">Stage by stage through the silicon wafer.</h1>
+          <h1 className="page-title">Stage by stage through the wafer.</h1>
           <p className="page-lead">
-            Every pipeline executes in a fixed typed sequence:{' '}
+            Every pipeline runs in a fixed typed sequence:{' '}
             <code className="mono">
               enhancement → restoration → frequency → segmentation → morphology → measurement
             </code>
-            . The frequency-domain busbar notch belongs to Pipeline C; switch channels below to walk
-            the exact stages and YAML parameters of A, B, or C on dev cell{' '}
+            . The frequency-domain busbar notch belongs to Pipeline C; switch pipelines below to
+            inspect the exact stages and YAML parameters of A, B, or C on dev cell{' '}
             <code className="mono">img000006</code>.
           </p>
         </div>
@@ -197,7 +197,7 @@ export function HowItWorksPage() {
       <div className="wrap">
         <div className="story-toolbar">
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 14 }}>
-            <div className="channel-switch" role="radiogroup" aria-label="Select pipeline">
+            <div className="seg-group" role="radiogroup" aria-label="Select pipeline">
               {(['a', 'b', 'c'] as PipelineKey[]).map((key) => {
                 const info = pipelines.find((p) => p.id === key);
                 const isSelected = selectedPipeline === key;
@@ -207,7 +207,7 @@ export function HowItWorksPage() {
                     type="button"
                     role="radio"
                     aria-checked={isSelected}
-                    className={`channel-btn${isSelected ? ' active' : ''}`}
+                    className={`seg-item${isSelected ? ' active' : ''}`}
                     onClick={() => handlePipelineSwitch(key)}
                   >
                     Pipeline {key.toUpperCase()}
@@ -218,7 +218,7 @@ export function HowItWorksPage() {
             </div>
 
             {currentPipeline && (
-              <span className="stamp">
+              <span className="meta-chip">
                 {currentPipeline.config_path}
                 {currentPipeline.is_tuned ? ' · tuned' : ''}
               </span>
@@ -227,7 +227,7 @@ export function HowItWorksPage() {
 
           <button
             type="button"
-            className={`btn btn-plate btn-sm${showSvg ? ' active' : ''}`}
+            className={`pill-btn pill-glass pill-sm${showSvg ? ' active' : ''}`}
             onClick={() => setShowSvg((v) => !v)}
           >
             {showSvg ? 'Interactive flow' : 'View report SVG'}
@@ -247,63 +247,61 @@ export function HowItWorksPage() {
         ) : (
           <div className="story-columns">
             <div className="story-sticky-col">
-              <div className="story-chamber">
-                <div className="optical-frame" style={{ aspectRatio: '1 / 1', maxWidth: '100%', cursor: 'default' }}>
-                  <AnimatePresence mode="wait">
-                    <motion.img
-                      key={`${selectedPipeline}-${activeStageId}-${visual.showBoxes}`}
-                      src={visual.src}
-                      alt={`${currentPipeline.label} ${activeStageId} stage on dev cell img000006`}
-                      className="optical-img"
-                      initial={{ opacity: 0.25 }}
-                      animate={{ opacity: 1 }}
-                      exit={{ opacity: 0.25 }}
-                      transition={{ duration: 0.22 }}
-                    />
-                  </AnimatePresence>
+              <div className="optical-frame" style={{ aspectRatio: '1 / 1', maxWidth: '100%', cursor: 'default' }}>
+                <AnimatePresence mode="wait">
+                  <motion.img
+                    key={`${selectedPipeline}-${activeStageId}-${visual.showBoxes}`}
+                    src={visual.src}
+                    alt={`${currentPipeline.label} ${activeStageId} stage on dev cell img000006`}
+                    className="optical-img"
+                    initial={{ opacity: 0.25 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0.25 }}
+                    transition={{ duration: 0.22 }}
+                  />
+                </AnimatePresence>
 
-                  {visual.showBoxes && analysis && (
-                    <svg
-                      className="optical-svg"
-                      viewBox={`0 0 ${imgW} ${imgH}`}
-                      preserveAspectRatio="none"
-                      aria-hidden="true"
-                    >
-                      {analysis.boxes.map((box, idx) => (
-                        <rect
-                          key={idx}
-                          x={box[0]}
-                          y={box[1]}
-                          width={Math.max(1, box[2] - box[0] + 1)}
-                          height={Math.max(1, box[3] - box[1] + 1)}
-                          fill="none"
-                          stroke="#FF9F0A"
-                          strokeOpacity={
-                            box[2] - box[0] > imgW * 0.9 && box[3] - box[1] > imgH * 0.9
-                              ? 0.25
-                              : 0.92
-                          }
-                          strokeWidth="1.6"
-                        />
-                      ))}
-                    </svg>
-                  )}
+                {visual.showBoxes && analysis && (
+                  <svg
+                    className="optical-svg"
+                    viewBox={`0 0 ${imgW} ${imgH}`}
+                    preserveAspectRatio="none"
+                    aria-hidden="true"
+                  >
+                    {analysis.boxes.map((box, idx) => (
+                      <rect
+                        key={idx}
+                        x={box[0]}
+                        y={box[1]}
+                        width={Math.max(1, box[2] - box[0] + 1)}
+                        height={Math.max(1, box[3] - box[1] + 1)}
+                        fill="none"
+                        stroke="#F5A623"
+                        strokeOpacity={
+                          box[2] - box[0] > imgW * 0.9 && box[3] - box[1] > imgH * 0.9
+                            ? 0.25
+                            : 0.92
+                        }
+                        strokeWidth="1.6"
+                      />
+                    ))}
+                  </svg>
+                )}
 
-                  <span className="corner-label left mono">
-                    {currentPipeline.label} · {activeStageId}
-                  </span>
-                  <span className="corner-label right mono" style={{ minWidth: 108, textAlign: 'right' }}>
-                    {loadingStageData
-                      ? 'computing…'
-                      : visual.timeS != null
-                        ? `${Math.round(visual.timeS * 1000)} ms`
-                        : visual.dtype}
-                  </span>
-                </div>
+                <span className="corner-label left mono">
+                  {currentPipeline.label} · {activeStageId}
+                </span>
+                <span className="corner-label right mono" style={{ minWidth: 108, textAlign: 'right' }}>
+                  {loadingStageData
+                    ? 'computing…'
+                    : visual.timeS != null
+                      ? `${Math.round(visual.timeS * 1000)} ms`
+                      : visual.dtype}
+                </span>
               </div>
 
               {showSvg ? (
-                <div className="plate" style={{ background: '#ffffff', padding: 16 }}>
+                <div style={{ background: '#F8FAFC', borderRadius: 12, padding: 16 }}>
                   <img
                     src={`/figures/pipeline_${selectedPipeline}.svg`}
                     alt={`Report typed block diagram for ${currentPipeline.label}`}
@@ -349,8 +347,8 @@ export function HowItWorksPage() {
                         width: '100%',
                       }}
                     >
-                      <span style={{ fontSize: 20, fontWeight: 800, letterSpacing: '-0.025em', color: 'var(--ink)' }}>
-                        <span className="mono" style={{ color: 'var(--cobalt)', marginRight: 10, fontSize: 13 }}>
+                      <span className="display" style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.025em', color: 'var(--ink)' }}>
+                        <span className="mono" style={{ color: 'var(--cyan)', marginRight: 10, fontSize: 13 }}>
                           {String(idx + 1).padStart(2, '0')}
                         </span>
                         {stage.title}
@@ -360,23 +358,23 @@ export function HowItWorksPage() {
                       </span>
                     </div>
 
-                    <div className="mono" style={{ fontSize: 12, fontWeight: 700, color: 'var(--cobalt)' }}>
+                    <div className="mono" style={{ fontSize: 12, color: 'var(--cyan)' }}>
                       {stage.operations.join('  +  ')}
                       {stageTiming != null && (
-                        <span style={{ color: 'var(--ink-muted)', fontWeight: 400, marginLeft: 10 }}>
+                        <span style={{ color: 'var(--ink-muted)', marginLeft: 10 }}>
                           ({Math.round(stageTiming * 1000)} ms)
                         </span>
                       )}
                     </div>
 
-                    <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.6, color: 'var(--ink-secondary)' }}>
+                    <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.62, color: 'var(--ink-soft)' }}>
                       {explainStage(stage, selectedPipeline)}
                     </p>
                   </button>
                 );
               })}
 
-              <div className="callout callout-cobalt" style={{ marginTop: 18 }}>
+              <div className="callout callout-cyan" style={{ marginTop: 22 }}>
                 <strong style={{ color: 'var(--ink)' }}>Scale invariance (reference_width: 1024):</strong>{' '}
                 Dev cells arrive at 1024×1024 (2,794 cells) or 512×512 (356 cells). Before running,{' '}
                 <code className="mono">scale_config</code> scales odd window widths linearly (snapped
@@ -387,18 +385,18 @@ export function HowItWorksPage() {
           </div>
         )}
 
-        {/* Frequency-Domain Busbar Notch Lab */}
-        <section className="section-band" style={{ borderTop: '1.5px solid var(--ink)' }}>
+        {/* Frequency-Domain Busbar Notch Section */}
+        <section className="section-band" style={{ borderTop: '1px solid var(--hair)' }}>
           <div className="band-head">
             <div>
               <h2 className="band-title">Frequency-domain busbar notch</h2>
-              <p style={{ margin: '8px 0 0', fontSize: 15, color: 'var(--ink-secondary)', maxWidth: '64ch' }}>
+              <p style={{ margin: '8px 0 0', fontSize: 15, color: 'var(--ink-soft)', maxWidth: '64ch' }}>
                 Periodic horizontal busbars collapse into tight off-axis spikes in the 2-D Fourier
                 spectrum. Pipeline C rejects symmetric discs around those peaks while preserving
                 non-periodic crack energy.
               </p>
             </div>
-            <Link to="/demo?pipeline=c" className="btn btn-primary btn-sm">
+            <Link to="/demo?pipeline=c" className="pill-btn pill-lumen pill-sm">
               Run Pipeline C live
               <ArrowUpRight size={14} aria-hidden="true" />
             </Link>
@@ -406,12 +404,12 @@ export function HowItWorksPage() {
 
           <FrequencyExplorer />
 
-          <figure className="report-figure-plate">
+          <figure style={{ margin: '36px 0 0' }}>
             <img
               src="/figures/busbar_notch.webp"
               alt="Six-panel busbar notch analysis on dev cell img000006: original, notched, difference, log spectrum with peaks, notched spectrum, transfer function H"
               loading="lazy"
-              style={{ width: '100%', height: 'auto', border: '1px solid var(--rule-soft)' }}
+              style={{ width: '100%', height: 'auto', borderRadius: 12, border: '1px solid var(--hair-strong)' }}
             />
             <figcaption style={{ marginTop: 12, fontSize: 13, color: 'var(--ink-muted)' }}>
               Report figure (<code className="mono">experiments/figures/busbar_notch.png</code>,
@@ -422,35 +420,29 @@ export function HowItWorksPage() {
           </figure>
         </section>
 
-        {/* Why Classical DIP */}
+        {/* Why Classical DIP — open horizontal list, zero cards */}
         <section className="section-band" style={{ borderBottom: 'none' }}>
           <h2 className="band-title" style={{ marginBottom: 20 }}>
             Why classical image processing only
           </h2>
-          <div className="cartridge-grid" style={{ marginTop: 0 }}>
+          <div className="horizon-numbers" style={{ paddingTop: 8 }}>
             {[
               {
-                id: '01',
                 title: 'Zero training data',
                 body: 'No weights, no training split memorization, and parameters tied directly to physical scales (crack width, busbar period, shading gradient).',
               },
               {
-                id: '02',
                 title: 'Stage-by-stage auditability',
                 body: 'Every intermediate uint8 image and bool mask is inspectable directly, making failure modes on grain boundaries transparent.',
               },
               {
-                id: '03',
                 title: 'Deterministic CPU runtime',
                 body: 'Identical outputs across every run in ~0.1–0.45 s on standard CPU hardware with no GPU infrastructure.',
               },
             ].map((item) => (
-              <div key={item.id} className="cartridge">
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <span className="cartridge-id">{item.id}</span>
-                  <strong style={{ fontSize: 17 }}>{item.title}</strong>
-                </div>
-                <p style={{ margin: 0, fontSize: 14.5, color: 'var(--ink-secondary)', lineHeight: 1.58 }}>
+              <div key={item.title} className="horizon-stat">
+                <strong style={{ fontSize: 17, color: 'var(--ink)' }}>{item.title}</strong>
+                <p style={{ margin: 0, fontSize: 14.5, color: 'var(--ink-soft)', lineHeight: 1.62 }}>
                   {item.body}
                 </p>
               </div>

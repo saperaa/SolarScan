@@ -45,18 +45,16 @@ export function Layout() {
       <header className="topbar">
         <div className="wrap topbar-inner">
           <Link to="/" className="brand" aria-label="SolarScan home">
-            <span className="brand-mark" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                <rect x="2" y="2" width="20" height="20" stroke="#98A6B8" strokeWidth="1.6" />
-                <line x1="2" y1="8.5" x2="22" y2="8.5" stroke="#3B4554" strokeWidth="1.2" />
-                <line x1="2" y1="15.5" x2="22" y2="15.5" stroke="#3B4554" strokeWidth="1.2" />
-                <rect x="8.5" y="9.5" width="7" height="5" stroke="#FF9F0A" strokeWidth="2" />
-              </svg>
-            </span>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="2" y="2" width="20" height="20" rx="3" stroke="#8494A9" strokeWidth="1.5" />
+              <line x1="2" y1="8.5" x2="22" y2="8.5" stroke="#2D394A" strokeWidth="1.2" />
+              <line x1="2" y1="15.5" x2="22" y2="15.5" stroke="#2D394A" strokeWidth="1.2" />
+              <rect x="8.5" y="9.5" width="7" height="5" stroke="#F5A623" strokeWidth="1.8" />
+            </svg>
             <span>SolarScan</span>
           </Link>
 
-          <nav className="nav-deck" aria-label="Primary navigation">
+          <nav className="nav-capsule" aria-label="Primary navigation">
             {NAV_ITEMS.map((item) => {
               const isActive = item.end
                 ? location.pathname === item.to
@@ -66,13 +64,13 @@ export function Layout() {
                   key={item.to}
                   to={item.to}
                   end={item.end}
-                  className={`nav-tab${isActive ? ' active' : ''}`}
+                  className={`nav-pill${isActive ? ' active' : ''}`}
                 >
                   {isActive && (
                     <motion.span
-                      layoutId="nav-tab-active"
-                      className="nav-tab-bg"
-                      transition={{ type: 'spring', stiffness: 480, damping: 38 }}
+                      layoutId="nav-pill-active"
+                      className="nav-pill-bg"
+                      transition={{ type: 'spring', stiffness: 460, damping: 38 }}
                     />
                   )}
                   <span>{item.label}</span>

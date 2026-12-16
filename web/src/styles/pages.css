@@ -1,274 +1,270 @@
 /* ============================================================
-   HOME — Architectural Poster Header + Recessed Live Optical Bench
+   3D WEBGL SILICON WAFER HOST
    ============================================================ */
-.home-poster {
-  padding: clamp(26px, 3.8vw, 48px) 0 clamp(22px, 3vw, 34px);
+.wafer3d-host {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
 }
 
-.home-poster-top {
+.wafer3d-host:active {
+  cursor: grabbing;
+}
+
+.wafer3d-fallback {
+  position: absolute;
+  inset: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.72fr);
-  align-items: end;
-  gap: clamp(20px, 3.5vw, 52px);
-  padding-bottom: clamp(22px, 3vw, 34px);
+  place-items: center;
+  pointer-events: none;
 }
 
-.poster-title {
-  font-size: clamp(2.85rem, 6.4vw, 5.8rem);
-  font-weight: 800;
-  line-height: 0.92;
-  letter-spacing: -0.048em;
-  color: var(--ink);
-  margin: 0;
-  font-optical-sizing: auto;
-}
-
-.poster-spec {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  border-left: 2px solid var(--ink);
-  padding-left: 20px;
-}
-
-.poster-deck {
-  margin: 0;
-  font-size: 15.5px;
-  line-height: 1.5;
-  color: var(--ink-secondary);
-}
-
-.poster-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
+.wafer3d-fallback-img {
+  width: min(440px, 68vw);
+  height: auto;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  transform: perspective(1000px) rotateX(18deg) rotateY(-12deg);
+  filter: contrast(1.08) brightness(1.05);
+  box-shadow: 0 32px 96px rgba(0, 0, 0, 0.85), 0 0 80px rgba(84, 134, 212, 0.22);
 }
 
 /* ============================================================
-   RECESSED OPTICAL BENCH (Hardware Dark-Chamber in Aluminum)
+   HOME — FULL-VIEWPORT 100DVH CINEMATIC 3D STAGE (ZERO CARDS)
    ============================================================ */
-.bench-chassis {
-  background: var(--chamber);
-  color: var(--chamber-text);
-  border: 2px solid var(--ink);
-  border-radius: 8px;
-  box-shadow:
-    6px 6px 0 var(--ink),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+.stage-hero {
+  position: relative;
+  width: 100%;
+  height: 100dvh;
+  min-height: 680px;
+  max-height: 1060px;
   overflow: hidden;
+  background:
+    radial-gradient(ellipse 58% 54% at 54% 46%, rgba(72, 126, 214, 0.16) 0%, rgba(16, 28, 48, 0.08) 46%, rgba(4, 6, 10, 0) 76%),
+    var(--void);
 }
 
-.bench-bar {
+.stage-canvas-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+/* Soft bottom gradient vignette so floating typography stays 100% legible over 3D canvas */
+.stage-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(4, 6, 10, 0.56) 0%, rgba(4, 6, 10, 0) 20%, rgba(4, 6, 10, 0) 60%, rgba(4, 6, 10, 0.92) 96%, var(--void) 100%);
+}
+
+/* Floating top-right drag hint */
+.stage-drag-hint {
+  position: absolute;
+  top: calc(var(--nav-h) + 12px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  pointer-events: none;
+  max-width: calc(100vw - 32px);
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: rgba(10, 14, 22, 0.62);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--hair);
+  font-size: 11.5px;
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+.stage-hud-bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: clamp(20px, 3.2vh, 38px);
+  z-index: 6;
+  pointer-events: none;
+}
+
+.stage-hud-grid {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  flex-wrap: nowrap;
   justify-content: space-between;
-  gap: 12px;
-  padding: 10px 18px;
-  background: #0F141B;
-  border-bottom: 1px solid var(--chamber-line);
+  align-items: flex-end;
+  gap: 24px;
 }
 
-.bench-bar-group {
+.stage-hud-grid > * {
+  pointer-events: auto;
+}
+
+.hero-display {
+  font-family: var(--font-display);
+  font-size: clamp(2.45rem, 5.4vw, 4.9rem);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  margin: 0 0 14px;
+  color: var(--ink);
+  max-width: 14ch;
+}
+
+.hero-sub {
+  margin: 0 0 22px;
+  font-size: clamp(0.95rem, 1.15vw, 1.08rem);
+  line-height: 1.52;
+  color: var(--ink-soft);
+  max-width: 44ch;
+}
+
+.stage-controls-dock {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: var(--glass);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid var(--hair);
+}
+
+.stage-controls-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.stage-live-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.stage-live-metrics strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* ============================================================
+   HOME — BORDERLESS STAGE CINEMA & MONUMENTAL METRIC HORIZON
+   ============================================================ */
+.horizon-section {
+  padding: clamp(56px, 7.5vw, 104px) 0;
+  border-top: 1px solid var(--hair);
+}
+
+.horizon-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 20px;
+  margin-bottom: 36px;
+}
+
+.section-display {
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 3.2vw, 2.8rem);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  margin: 0;
+}
+
+/* Borderless floating numbers (zero boxes!) */
+.horizon-numbers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(24px, 4vw, 60px);
+  padding: 28px 0 36px;
+}
+
+.horizon-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  position: relative;
+}
+
+.horizon-stat + .horizon-stat {
+  padding-left: clamp(20px, 3vw, 44px);
+  border-left: 1px solid var(--hair);
+}
+
+.horizon-num {
+  font-family: var(--font-display);
+  font-size: clamp(2.8rem, 5.5vw, 4.9rem);
+  font-weight: 700;
+  line-height: 0.96;
+  letter-spacing: -0.04em;
+  color: var(--ink);
+}
+
+.horizon-num.glow {
+  background: linear-gradient(135deg, #ffffff 0%, #38bdf8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Interactive horizontal stage cinema strip on Home (replaces 3 generic pipeline cards!) */
+.cinema-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.cinema-frame {
+  display: flex;
+  flex-direction: column;
   gap: 10px;
 }
 
-.led-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--laser);
-  box-shadow: 0 0 10px var(--laser);
-  display: inline-block;
-  flex-shrink: 0;
-}
-
-.led-dot.cobalt {
-  background: #4D88FF;
-  box-shadow: 0 0 10px #4D88FF;
-}
-
-.bench-deck {
-  display: grid;
-  grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
-  min-height: 0;
-}
-
-.bench-eyepiece {
-  padding: clamp(16px, 2.2vw, 28px);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  background:
-    radial-gradient(ellipse 68% 64% at 50% 50%, rgba(186, 210, 240, 0.14) 0%, rgba(9, 12, 16, 0) 72%),
-    var(--chamber);
-  border-right: 1px solid var(--chamber-line);
-}
-
-.specimen-frame {
-  position: relative;
+.cinema-thumb {
   width: 100%;
-  max-width: 520px;
   aspect-ratio: 1 / 1;
-  background: #000;
+  border-radius: 10px;
   overflow: hidden;
-  cursor: crosshair;
-  box-shadow:
-    0 0 0 1px rgba(238, 242, 247, 0.22),
-    0 20px 56px rgba(0, 0, 0, 0.85),
-    0 0 56px rgba(190, 215, 245, 0.14);
+  background: #000;
+  position: relative;
+  border: 1px solid var(--hair);
+  transition: transform 240ms var(--ease-expo), border-color 180ms ease;
 }
 
-.specimen-img {
+.cinema-thumb:hover {
+  transform: translateY(-3px);
+  border-color: var(--hair-strong);
+}
+
+.cinema-thumb img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  filter: contrast(1.07) brightness(1.04);
 }
 
-.specimen-vignette {
-  position: absolute;
-  inset: 0;
-  box-shadow: inset 0 0 34px 8px rgba(0, 0, 0, 0.52);
-  pointer-events: none;
-  z-index: 2;
-}
-
-.reticle-corner {
-  position: absolute;
-  width: 16px;
-  height: 16px;
-  border-color: rgba(238, 242, 247, 0.62);
-  border-style: solid;
-  pointer-events: none;
-  z-index: 6;
-}
-.reticle-corner.tl { top: 10px; left: 10px; border-width: 1.5px 0 0 1.5px; }
-.reticle-corner.tr { top: 10px; right: 10px; border-width: 1.5px 1.5px 0 0; }
-.reticle-corner.bl { bottom: 10px; left: 10px; border-width: 0 0 1.5px 1.5px; }
-.reticle-corner.br { bottom: 10px; right: 10px; border-width: 0 1.5px 1.5px 0; }
-
-/* Interactive live row-profile laser slice */
-.profile-slice-line {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 1.5px;
-  background: #4D88FF;
-  box-shadow: 0 0 12px 1px rgba(77, 136, 255, 0.85);
-  pointer-events: none;
-  z-index: 7;
-  transform-origin: left center;
-}
-
-.profile-slice-tag {
-  position: absolute;
-  left: 10px;
-  top: -20px;
-  padding: 1px 6px;
-  background: rgba(0, 62, 255, 0.92);
-  color: #ffffff;
-  font-size: 10px;
-  font-weight: 700;
-  border-radius: 2px;
-}
-
-/* Sweep scan beam (GPU transform only — 0 CLS) */
-.scan-unscanned {
-  position: absolute;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.44);
-  z-index: 3;
-  pointer-events: none;
-  transform-origin: bottom center;
-  will-change: transform;
-}
-
-.scan-rig {
-  position: absolute;
-  inset: 0;
-  z-index: 5;
-  pointer-events: none;
-  will-change: transform;
-}
-
-.scan-afterglow {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: -136px;
-  height: 136px;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 159, 10, 0) 0%,
-    rgba(255, 159, 10, 0.08) 45%,
-    rgba(255, 159, 10, 0.28) 85%,
-    rgba(255, 224, 158, 0.62) 97%,
-    rgba(255, 255, 255, 0.9) 100%
-  );
-}
-
-.scan-laser {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: -1px;
-  height: 2px;
-  background: linear-gradient(
-    90deg,
-    rgba(255, 159, 10, 0.2) 0%,
-    #ffd480 20%,
-    #ffffff 50%,
-    #ffd480 80%,
-    rgba(255, 159, 10, 0.2) 100%
-  );
-  box-shadow:
-    0 0 18px 3px rgba(255, 159, 10, 0.92),
-    0 0 46px 8px rgba(255, 159, 10, 0.36);
-}
-
-.scan-y-tag {
-  position: absolute;
-  right: 10px;
-  top: -24px;
-  font-size: 10.5px;
-  color: var(--laser-hot);
-  background: rgba(9, 12, 16, 0.9);
-  padding: 2px 7px;
-  border: 1px solid rgba(255, 159, 10, 0.7);
-}
-
-.specimen-svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 4;
-  pointer-events: none;
-}
-
-/* Right Half of Optical Bench — Real-Time 1-D Signal Oscilloscope + Histogram */
-.bench-scope-col {
-  display: flex;
-  flex-direction: column;
-  background: var(--chamber-panel);
-  min-width: 0;
-}
-
+/* Signal Scope inside translucent chamber */
 .scope-module {
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--chamber-line);
+  padding: 18px 0;
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
-.scope-module:last-child {
-  border-bottom: none;
+.scope-module + .scope-module {
+  border-top: 1px solid var(--hair);
 }
 
 .scope-head {
@@ -281,19 +277,33 @@
 
 .scope-title {
   font-size: 13px;
-  font-weight: 700;
-  color: var(--chamber-text);
+  font-weight: 600;
+  color: var(--ink);
   display: inline-flex;
   align-items: center;
   gap: 8px;
 }
 
+.led-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--amber);
+  box-shadow: 0 0 10px var(--amber);
+  display: inline-block;
+}
+
+.led-dot.cobalt {
+  background: var(--cyan);
+  box-shadow: 0 0 10px var(--cyan);
+}
+
 .scope-canvas-box {
   position: relative;
   width: 100%;
-  background: #06080B;
-  border: 1px solid var(--chamber-line);
-  border-radius: 3px;
+  border-radius: 10px;
+  background: rgba(6, 9, 15, 0.9);
+  border: 1px solid var(--hair);
   overflow: hidden;
 }
 
@@ -311,208 +321,30 @@
 
 .scope-range {
   flex: 1;
-  accent-color: #4D88FF;
+  accent-color: var(--cyan);
   cursor: pointer;
 }
 
-.bench-readout-strip {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  border-top: 1px solid var(--chamber-line);
-  margin-top: auto;
-  background: #0B0F15;
-}
-
-.bench-readout-cell {
-  padding: 14px 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.bench-readout-cell + .bench-readout-cell {
-  border-left: 1px solid var(--chamber-line);
-}
-
 /* ============================================================
-   HOME — ASYMMETRIC PRECISION BENTO BENCHMARK + CARTRIDGES
-   ============================================================ */
-.bento-section {
-  padding: clamp(28px, 4vw, 48px) 0 clamp(48px, 6vw, 80px);
-}
-
-.section-bar {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 14px;
-  margin-bottom: 22px;
-  padding-bottom: 14px;
-  border-bottom: 1.5px solid var(--ink);
-}
-
-.section-heading {
-  font-size: clamp(1.6rem, 2.8vw, 2.4rem);
-  font-weight: 800;
-  letter-spacing: -0.038em;
-  line-height: 1.05;
-  margin: 0;
-}
-
-.bento-metrics {
-  display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.25fr);
-  gap: 18px;
-}
-
-.metric-hero-plate {
-  background: var(--cobalt);
-  color: var(--on-cobalt);
-  border: 2px solid var(--ink);
-  border-radius: var(--radius-chassis);
-  box-shadow: 5px 5px 0 var(--ink);
-  padding: clamp(24px, 3vw, 36px);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 20px;
-}
-
-.metric-giant {
-  font-size: clamp(3.4rem, 6.2vw, 5.4rem);
-  font-weight: 700;
-  line-height: 0.94;
-  letter-spacing: -0.04em;
-}
-
-.bento-right-stack {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
-}
-
-.metric-sub-plate {
-  background: var(--plate);
-  border: 1.5px solid var(--ink);
-  border-radius: var(--radius-chassis);
-  box-shadow: var(--shadow-plate);
-  padding: 22px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.metric-med {
-  font-size: clamp(2.1rem, 3.4vw, 3rem);
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.035em;
-  color: var(--ink);
-}
-
-.metric-full-note {
-  grid-column: 1 / -1;
-  background: var(--plate-pure);
-  border: 1.5px solid var(--ink);
-  border-radius: var(--radius-chassis);
-  box-shadow: var(--shadow-plate-sm);
-  padding: 18px 22px;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 14px;
-}
-
-/* 3 Hardware Cartridge Plates for Pipelines A / B / C */
-.cartridge-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
-  margin-top: 22px;
-}
-
-.cartridge {
-  background: var(--plate);
-  border: 1.5px solid var(--ink);
-  border-radius: var(--radius-chassis);
-  box-shadow: var(--shadow-plate);
-  padding: 22px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  transition: transform 120ms ease, box-shadow 120ms ease;
-}
-
-.cartridge:hover {
-  transform: translate(-2px, -2px);
-  box-shadow: 5px 5px 0 var(--ink);
-}
-
-.cartridge-featured {
-  background: var(--plate-pure);
-  border-width: 2px;
-  box-shadow: 4px 4px 0 var(--cobalt);
-}
-
-.cartridge-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-}
-
-.cartridge-id {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 34px;
-  height: 28px;
-  padding: 0 8px;
-  background: var(--ink);
-  color: #ffffff;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 700;
-  border-radius: 3px;
-}
-
-.cartridge-featured .cartridge-id {
-  background: var(--cobalt);
-}
-
-.stage-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.stage-chip {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  padding: 3px 7px;
-  background: var(--chassis);
-  border: 1px solid var(--rule-mid);
-  border-radius: 3px;
-  color: var(--ink-secondary);
-}
-
-/* ============================================================
-   DEMO — CLEANROOM WORKSTATION + RECESSED OPTICAL STAGE
+   DEMO — FULL-BLEED OPTICAL STUDIO + LIVE 3D RELIEF MODE
    ============================================================ */
 .demo-shell {
-  min-height: calc(100dvh - var(--nav-h));
-  padding: 18px 0 40px;
+  min-height: 100dvh;
+  padding-top: var(--nav-h);
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(ellipse 65% 50% at 38% 36%, rgba(56, 189, 248, 0.06) 0%, transparent 70%),
+    var(--void);
   position: relative;
 }
 
 .demo-drop-overlay {
   position: fixed;
-  inset: var(--nav-h) 0 0 0;
-  z-index: 80;
-  background: rgba(17, 19, 23, 0.86);
+  inset: 0;
+  z-index: 90;
+  background: rgba(4, 6, 10, 0.9);
+  backdrop-filter: blur(12px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -520,22 +352,19 @@
 }
 
 .demo-drop-frame {
-  width: min(600px, 100%);
+  width: min(560px, 100%);
   padding: 52px 32px;
-  border: 2px dashed var(--laser);
-  border-radius: 8px;
-  background: var(--chamber);
-  color: var(--chamber-text);
+  border-radius: 24px;
+  border: 1.5px dashed var(--cyan);
+  background: rgba(12, 18, 28, 0.86);
   text-align: center;
 }
 
-.demo-toolbar-plate {
-  background: var(--plate);
-  border: 1.5px solid var(--ink);
-  border-radius: var(--radius-chassis);
-  box-shadow: var(--shadow-plate-sm);
-  overflow: hidden;
-  margin-bottom: 18px;
+.demo-top-ribbon {
+  border-top: 1px solid var(--hair);
+  border-bottom: 1px solid var(--hair);
+  background: rgba(8, 12, 19, 0.72);
+  backdrop-filter: blur(18px);
 }
 
 .demo-command-row {
@@ -544,8 +373,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--rule-soft);
+  padding: 12px 0;
 }
 
 .demo-command-group {
@@ -555,48 +383,16 @@
   gap: 8px;
 }
 
-.channel-switch {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  background: var(--chassis);
-  border: 1.5px solid var(--ink);
-  border-radius: var(--radius-ctl);
-  padding: 3px;
+.demo-samples-bar {
+  border-bottom: 1px solid var(--hair);
+  padding: 9px 0;
 }
 
-.channel-btn {
-  min-height: 34px;
-  padding: 0 12px;
-  border: none;
-  border-radius: 2px;
-  background: transparent;
-  color: var(--ink-secondary);
-  font-size: 12.5px;
-  font-weight: 700;
-  white-space: nowrap;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.channel-btn:hover {
-  color: var(--ink);
-  background: rgba(17, 19, 23, 0.06);
-}
-
-.channel-btn.active {
-  background: var(--cobalt);
-  color: var(--on-cobalt);
-}
-
-.demo-samples-row {
+.demo-samples-inner {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 16px;
   overflow-x: auto;
-  background: var(--chassis);
 }
 
 .sample-slot {
@@ -604,57 +400,51 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 40px;
-  padding: 3px 10px 3px 4px;
-  border: 1.5px solid var(--rule-mid);
-  border-radius: var(--radius-ctl);
-  background: var(--plate);
-  color: var(--ink);
+  min-height: 36px;
+  padding: 3px 12px 3px 4px;
+  border-radius: 999px;
+  border: 1px solid var(--hair);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--ink-soft);
   font-size: 12px;
-  font-weight: 600;
-  transition: border-color 120ms ease, transform 90ms ease;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
 }
 
 .sample-slot:hover:not(:disabled) {
-  border-color: var(--ink);
-  transform: translateY(-1px);
+  border-color: var(--hair-strong);
+  color: var(--ink);
 }
 
 .sample-slot.active {
-  border-color: var(--cobalt);
-  background: var(--plate-pure);
-  box-shadow: 2px 2px 0 var(--cobalt);
+  border-color: rgba(56, 189, 248, 0.55);
+  background: var(--cyan-soft);
+  color: var(--ink);
 }
 
 .sample-slot:disabled {
-  opacity: 0.56;
+  opacity: 0.44;
   border-style: dashed;
   cursor: not-allowed;
 }
 
 .sample-slot img {
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
   object-fit: cover;
-  border-radius: 2px;
-  background: #000;
 }
 
-/* Main Demo Grid: Recessed Optical Chamber Left + Ceramic Telemetry Rail Right */
+/* Main Demo Canvas + Open Translucent Side Column */
 .demo-work-grid {
+  flex: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 330px;
-  gap: 18px;
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr) 316px;
+  min-height: 0;
 }
 
-.demo-chamber-card {
-  background: var(--chamber);
-  color: var(--chamber-text);
-  border: 2px solid var(--ink);
-  border-radius: 8px;
-  box-shadow: 5px 5px 0 var(--ink);
-  overflow: hidden;
+.demo-canvas-col {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
 }
 
@@ -664,47 +454,55 @@
   justify-content: space-between;
   align-items: center;
   gap: 10px;
-  padding: 10px 16px;
-  background: #0F141B;
-  border-bottom: 1px solid var(--chamber-line);
+  padding: 12px 24px;
+  border-bottom: 1px solid var(--hair);
 }
 
 .split-range-strip {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 8px 16px;
-  background: #0B0F15;
-  border-bottom: 1px solid var(--chamber-line);
+  padding: 8px 24px;
+  border-bottom: 1px solid var(--hair);
+  background: rgba(255, 255, 255, 0.015);
 }
 
 .optical-range {
   flex: 1;
-  accent-color: var(--laser);
+  accent-color: var(--amber);
   cursor: pointer;
 }
 
 .viewport-stage {
-  padding: clamp(12px, 1.8vw, 22px) clamp(14px, 2vw, 26px);
+  flex: 1;
+  padding: clamp(14px, 2vw, 24px) clamp(16px, 2.4vw, 32px);
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 14px;
-  background:
-    radial-gradient(ellipse 68% 64% at 50% 48%, rgba(186, 210, 240, 0.13) 0%, rgba(9, 12, 16, 0) 72%),
-    var(--chamber);
+  justify-content: center;
+  min-height: 440px;
+}
+
+.demo-3d-wrap {
+  width: 100%;
+  height: clamp(390px, 52vh, 520px);
+  border-radius: 16px;
+  overflow: hidden;
+  position: relative;
+  background: radial-gradient(ellipse 68% 64% at 50% 48%, rgba(72, 126, 214, 0.14), rgba(4, 6, 10, 0.96) 72%);
 }
 
 .optical-frame {
   position: relative;
   width: 100%;
-  max-width: 420px;
+  max-width: 450px;
+  border-radius: 10px;
   background: #000;
   overflow: hidden;
   cursor: crosshair;
   box-shadow:
-    0 0 0 1px rgba(238, 242, 247, 0.22),
-    0 20px 56px rgba(0, 0, 0, 0.85);
+    0 0 0 1px rgba(255, 255, 255, 0.12),
+    0 24px 72px rgba(0, 0, 0, 0.82),
+    0 0 64px rgba(130, 175, 240, 0.1);
 }
 
 .optical-zoom-plane {
@@ -727,13 +525,36 @@
   height: 100%;
 }
 
+.profile-slice-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1.5px;
+  background: var(--cyan);
+  box-shadow: 0 0 12px 1px rgba(56, 189, 248, 0.85);
+  pointer-events: none;
+  z-index: 7;
+}
+
+.profile-slice-tag {
+  position: absolute;
+  left: 10px;
+  top: -20px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(4, 6, 10, 0.88);
+  border: 1px solid rgba(56, 189, 248, 0.65);
+  color: var(--cyan);
+  font-size: 10px;
+}
+
 .split-blade {
   position: absolute;
   top: 0;
   bottom: 0;
   width: 1.5px;
   background: #ffffff;
-  box-shadow: 0 0 12px rgba(0, 0, 0, 0.9);
+  box-shadow: 0 0 14px rgba(0, 0, 0, 0.9);
   z-index: 6;
   pointer-events: none;
 }
@@ -745,8 +566,8 @@
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: #090C10;
-  border: 2px solid var(--laser);
+  background: rgba(4, 6, 10, 0.9);
+  border: 1.5px solid var(--amber);
   color: #ffffff;
   display: flex;
   align-items: center;
@@ -758,16 +579,18 @@
 .corner-label {
   position: absolute;
   top: 10px;
-  padding: 3px 8px;
+  padding: 3px 9px;
+  border-radius: 999px;
   font-size: 11px;
-  background: rgba(9, 12, 16, 0.86);
-  border: 1px solid rgba(238, 242, 247, 0.26);
-  color: var(--chamber-text);
+  background: rgba(4, 6, 10, 0.78);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--hair-strong);
+  color: var(--ink);
   z-index: 5;
   pointer-events: none;
 }
 .corner-label.left { left: 10px; }
-.corner-label.right { right: 10px; border-color: var(--laser); color: var(--laser-hot); }
+.corner-label.right { right: 10px; border-color: rgba(245, 166, 35, 0.6); color: var(--amber-hot); }
 
 .optical-loupe {
   position: absolute;
@@ -775,7 +598,7 @@
   height: 156px;
   transform: translate(-50%, -50%);
   border-radius: 50%;
-  border: 2px solid var(--laser);
+  border: 1.5px solid var(--amber);
   box-shadow: 0 12px 36px rgba(0, 0, 0, 0.9);
   overflow: hidden;
   z-index: 9;
@@ -793,7 +616,7 @@
 .loupe-cross-h,
 .loupe-cross-v {
   position: absolute;
-  background: rgba(255, 159, 10, 0.48);
+  background: rgba(245, 166, 35, 0.45);
 }
 .loupe-cross-h { top: 50%; left: 0; right: 0; height: 1px; }
 .loupe-cross-v { left: 50%; top: 0; bottom: 0; width: 1px; }
@@ -803,10 +626,11 @@
   bottom: 16px;
   left: 50%;
   transform: translateX(-50%);
-  background: rgba(9, 12, 16, 0.92);
+  background: rgba(4, 6, 10, 0.9);
   padding: 2px 7px;
+  border-radius: 999px;
   font-size: 9.5px;
-  color: var(--laser-hot);
+  color: var(--amber-hot);
   white-space: nowrap;
 }
 
@@ -814,25 +638,26 @@
   position: absolute;
   left: 10px;
   bottom: 10px;
-  padding: 3px 8px;
-  font-size: 11px;
-  color: var(--chamber-text);
-  background: rgba(9, 12, 16, 0.88);
-  border: 1px solid rgba(238, 242, 247, 0.25);
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  color: var(--ink);
+  background: rgba(4, 6, 10, 0.82);
+  border: 1px solid var(--hair);
   z-index: 8;
   pointer-events: none;
 }
 
-/* Backlit Light-Table Contact Sheet inside Dark Chamber */
+/* Contact sheet filmstrip */
 .contact-sheet {
-  border-top: 1px solid var(--chamber-line);
-  background: #0E131A;
-  padding: 14px 18px 18px;
+  border-top: 1px solid var(--hair);
+  padding: 14px 24px 18px;
+  background: rgba(8, 12, 19, 0.55);
 }
 
 .contact-strip {
   display: flex;
-  gap: 12px;
+  gap: 14px;
   overflow-x: auto;
   margin-top: 10px;
   padding-bottom: 4px;
@@ -844,7 +669,6 @@
   border: none;
   padding: 0;
   background: transparent;
-  color: var(--chamber-text);
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -852,17 +676,21 @@
 
 .contact-thumb {
   width: 132px;
-  height: 92px;
-  border: 1.5px solid rgba(238, 242, 247, 0.22);
-  border-radius: 3px;
+  height: 88px;
+  border-radius: 8px;
+  border: 1px solid var(--hair);
   background: #000;
   overflow: hidden;
-  transition: border-color 140ms ease;
+  transition: border-color 140ms ease, transform 140ms ease;
+}
+
+.contact-frame:hover .contact-thumb {
+  border-color: var(--hair-strong);
 }
 
 .contact-frame.active .contact-thumb {
-  border-color: var(--laser);
-  box-shadow: 0 0 0 1px var(--laser);
+  border-color: var(--amber);
+  box-shadow: 0 0 0 1px var(--amber);
 }
 
 .contact-thumb img {
@@ -871,32 +699,31 @@
   object-fit: cover;
 }
 
-/* Right Ceramic Telemetry Rail */
+/* Open translucent telemetry column */
 .demo-rail {
-  background: var(--plate);
-  border: 1.5px solid var(--ink);
-  border-radius: var(--radius-chassis);
-  box-shadow: var(--shadow-plate);
-  overflow: hidden;
+  border-left: 1px solid var(--hair);
+  background: rgba(8, 12, 19, 0.62);
+  display: flex;
+  flex-direction: column;
   min-width: 0;
 }
 
 .rail-stat-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  border-bottom: 1.5px solid var(--ink);
+  border-bottom: 1px solid var(--hair);
 }
 
 .rail-stat {
-  padding: 14px 16px;
-  border-bottom: 1px solid var(--rule-soft);
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--hair);
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
 }
 
 .rail-stat:nth-child(odd) {
-  border-right: 1px solid var(--rule-soft);
+  border-right: 1px solid var(--hair);
 }
 
 .rail-stat:nth-last-child(-n + 2) {
@@ -904,8 +731,7 @@
 }
 
 .rail-k {
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 11.5px;
   color: var(--ink-muted);
 }
 
@@ -922,28 +748,26 @@
 }
 
 .boxes-ledger-head {
-  padding: 11px 16px;
-  background: var(--chassis);
-  border-bottom: 1px solid var(--rule-soft);
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--hair);
   display: flex;
   justify-content: space-between;
   align-items: center;
   font-size: 12.5px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .boxes-ledger-scroll {
   max-height: 360px;
   overflow-y: auto;
-  background: var(--plate-pure);
 }
 
 .box-ledger-row {
   width: 100%;
   text-align: left;
-  padding: 8px 16px;
+  padding: 8px 18px;
   border: none;
-  border-bottom: 1px solid var(--rule-soft);
+  border-bottom: 1px solid var(--hair);
   background: transparent;
   display: flex;
   justify-content: space-between;
@@ -954,24 +778,23 @@
 }
 
 .box-ledger-row:hover {
-  background: rgba(0, 62, 255, 0.05);
+  background: rgba(255, 255, 255, 0.03);
 }
 
 .box-ledger-row.selected {
-  background: rgba(0, 62, 255, 0.11);
-  box-shadow: inset 3px 0 0 var(--cobalt);
+  background: var(--amber-soft);
+  box-shadow: inset 2px 0 0 var(--amber);
 }
 
 .yaml-drawer {
-  border-top: 1px solid var(--rule-soft);
-  background: var(--plate);
+  border-top: 1px solid var(--hair);
 }
 
 .yaml-pre {
   margin: 0;
-  padding: 12px 16px;
-  background: var(--chamber);
-  color: var(--chamber-text);
+  padding: 12px 18px;
+  background: rgba(0, 0, 0, 0.55);
+  color: var(--ink-soft);
   font-family: var(--font-mono);
   font-size: 11px;
   line-height: 1.55;
@@ -980,33 +803,35 @@
 }
 
 /* ============================================================
-   PAGE HEADERS (How it works, Results, Team)
+   SUB-PAGE HEADERS (How it works, Results, Team)
    ============================================================ */
 .page-header {
-  padding: clamp(32px, 4.5vw, 56px) 0 clamp(22px, 3vw, 34px);
-  border-bottom: 1.5px solid var(--ink);
+  padding: calc(var(--nav-h) + clamp(36px, 5vw, 68px)) 0 clamp(28px, 3.8vw, 44px);
+  border-bottom: 1px solid var(--hair);
+  background: radial-gradient(ellipse 60% 80% at 22% 0%, rgba(56, 189, 248, 0.075), transparent 70%);
 }
 
 .page-title {
-  font-size: clamp(2.4rem, 5.2vw, 4.4rem);
+  font-family: var(--font-display);
+  font-size: clamp(2.3rem, 5vw, 4.3rem);
   font-weight: 800;
-  line-height: 0.95;
-  letter-spacing: -0.044em;
-  margin: 0 0 14px;
+  line-height: 0.96;
+  letter-spacing: -0.04em;
+  margin: 0 0 16px;
   max-width: 18ch;
   color: var(--ink);
 }
 
 .page-lead {
-  font-size: clamp(1rem, 1.25vw, 1.12rem);
-  line-height: 1.58;
-  color: var(--ink-secondary);
-  max-width: 66ch;
+  font-size: clamp(0.98rem, 1.2vw, 1.12rem);
+  line-height: 1.6;
+  color: var(--ink-soft);
+  max-width: 64ch;
   margin: 0;
 }
 
 /* ============================================================
-   HOW IT WORKS — SIGNAL PIPELINE ATLAS
+   HOW IT WORKS — BORDERLESS SCROLL STORY + FOURIER STUDIO
    ============================================================ */
 .story-toolbar {
   display: flex;
@@ -1015,15 +840,15 @@
   align-items: center;
   gap: 14px;
   padding: 18px 0;
-  border-bottom: 1.5px solid var(--rule-soft);
+  border-bottom: 1px solid var(--hair);
 }
 
 .story-columns {
   display: grid;
-  grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.04fr);
-  gap: clamp(24px, 4vw, 52px);
+  grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
+  gap: clamp(32px, 5vw, 72px);
   align-items: start;
-  padding: 32px 0 56px;
+  padding: 36px 0 64px;
 }
 
 .story-sticky-col {
@@ -1031,57 +856,45 @@
   top: calc(var(--nav-h) + 20px);
   display: flex;
   flex-direction: column;
-  gap: 18px;
-}
-
-.story-chamber {
-  background: var(--chamber);
-  border: 2px solid var(--ink);
-  border-radius: 8px;
-  box-shadow: 5px 5px 0 var(--ink);
-  padding: 16px;
+  gap: 20px;
 }
 
 .story-chapter {
   width: 100%;
   text-align: left;
-  border: 1.5px solid var(--rule-mid);
-  border-radius: var(--radius-chassis);
-  background: var(--plate);
-  padding: 20px 22px;
-  margin-bottom: 14px;
+  border: none;
+  border-top: 1px solid var(--hair);
+  border-left: 2px solid transparent;
+  background: transparent;
+  padding: 24px 16px 24px 20px;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  transition: transform 120ms ease, box-shadow 120ms ease, border-color 140ms ease;
+  transition: border-left-color 180ms ease, background-color 180ms ease;
 }
 
 .story-chapter:hover {
-  border-color: var(--ink);
+  background: rgba(255, 255, 255, 0.02);
 }
 
 .story-chapter.active {
-  background: var(--plate-pure);
-  border: 2px solid var(--cobalt);
-  box-shadow: 4px 4px 0 var(--cobalt);
+  border-left-color: var(--cyan);
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.08) 0%, transparent 100%);
 }
 
-/* Typed Flow Diagram Plate */
-.flow-plate {
-  background: var(--plate);
-  border: 1.5px solid var(--ink);
-  border-radius: var(--radius-chassis);
-  box-shadow: var(--shadow-plate-sm);
-  overflow: hidden;
+.flow-list {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--hair-strong);
 }
 
 .flow-step {
   width: 100%;
   text-align: left;
   border: none;
-  border-bottom: 1px solid var(--rule-soft);
+  border-bottom: 1px solid var(--hair);
   background: transparent;
-  padding: 10px 14px;
+  padding: 10px 12px;
   display: grid;
   grid-template-columns: 28px 124px minmax(0, 1fr) auto;
   align-items: baseline;
@@ -1090,34 +903,20 @@
   color: var(--ink);
 }
 
-.flow-step:last-child {
-  border-bottom: none;
-}
-
 .flow-step:hover {
-  background: rgba(0, 62, 255, 0.04);
+  background: rgba(255, 255, 255, 0.03);
 }
 
 .flow-step.active {
-  background: var(--cobalt);
-  color: var(--on-cobalt);
-}
-
-/* Recessed Frequency Lab */
-.freq-lab {
-  background: var(--chamber);
-  color: var(--chamber-text);
-  border: 2px solid var(--ink);
-  border-radius: 8px;
-  box-shadow: 5px 5px 0 var(--ink);
-  padding: clamp(18px, 2.5vw, 28px);
+  background: var(--cyan-soft);
+  box-shadow: inset 2px 0 0 var(--cyan);
 }
 
 .freq-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px;
-  margin-top: 20px;
+  gap: 28px;
+  margin-top: 24px;
 }
 
 .freq-panel {
@@ -1130,8 +929,9 @@
   position: relative;
   width: 100%;
   aspect-ratio: 1 / 1;
+  border-radius: 12px;
   background: #000;
-  border: 1px solid rgba(238, 242, 247, 0.25);
+  border: 1px solid var(--hair-strong);
   overflow: hidden;
 }
 
@@ -1148,8 +948,8 @@
   height: 22px;
   transform: translate(-50%, -50%);
   border-radius: 50%;
-  border: 1.5px solid var(--gt-cyan);
-  background: rgba(34, 211, 238, 0.16);
+  border: 1.5px solid var(--cyan);
+  background: rgba(56, 189, 248, 0.16);
 }
 
 .peak-ring {
@@ -1165,14 +965,14 @@
 
 .peak-ring.active,
 .peak-sym.active {
-  border-color: var(--laser);
-  background: rgba(255, 159, 10, 0.24);
+  border-color: var(--amber);
+  background: rgba(245, 166, 35, 0.24);
 }
 
 .peak-ring.hovered,
 .peak-sym.hovered {
   transform: translate(-50%, -50%) scale(1.32);
-  box-shadow: 0 0 18px rgba(255, 159, 10, 0.9);
+  box-shadow: 0 0 18px rgba(245, 166, 35, 0.9);
 }
 
 .peak-row {
@@ -1181,21 +981,12 @@
   gap: 8px;
 }
 
-.report-figure-plate {
-  margin: 28px 0 0;
-  background: var(--plate-pure);
-  border: 1.5px solid var(--ink);
-  border-radius: var(--radius-chassis);
-  box-shadow: var(--shadow-plate-sm);
-  padding: 16px;
-}
-
 /* ============================================================
-   RESULTS — DISTILL.PUB × IEEE INTERACTIVE PAPER
+   RESULTS — OPEN SCIENTIFIC STUDIO
    ============================================================ */
 .section-band {
-  padding: clamp(34px, 4.5vw, 56px) 0;
-  border-bottom: 1.5px solid var(--rule-soft);
+  padding: clamp(44px, 5.5vw, 72px) 0;
+  border-bottom: 1px solid var(--hair);
 }
 
 .band-head {
@@ -1204,26 +995,24 @@
   justify-content: space-between;
   align-items: flex-end;
   gap: 14px;
-  margin-bottom: 20px;
+  margin-bottom: 24px;
 }
 
 .band-title {
-  font-size: clamp(1.45rem, 2.4vw, 2.05rem);
-  font-weight: 800;
-  letter-spacing: -0.035em;
+  font-family: var(--font-display);
+  font-size: clamp(1.45rem, 2.5vw, 2.1rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
   margin: 0;
-  color: var(--ink);
 }
 
 .metric-bars {
-  background: var(--plate-pure);
-  border: 1.5px solid var(--ink);
-  border-radius: var(--radius-chassis);
-  box-shadow: var(--shadow-plate-sm);
-  padding: 20px 22px;
   display: flex;
   flex-direction: column;
   gap: 14px;
+  padding: 22px 0;
+  border-top: 1px solid var(--hair-strong);
+  border-bottom: 1px solid var(--hair);
 }
 
 .metric-bar-row {
@@ -1235,87 +1024,65 @@
 
 .metric-bar-track {
   position: relative;
-  height: 18px;
-  background: var(--chassis);
-  border: 1px solid var(--rule-mid);
-  border-radius: 2px;
+  height: 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.055);
   overflow: hidden;
 }
 
 .metric-bar-fill {
   height: 100%;
+  border-radius: 999px;
   transform-origin: left center;
 }
 
-.ablation-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+.ablation-list {
+  border-top: 1px solid var(--hair-strong);
 }
 
-.ablation-card {
-  background: var(--plate);
-  border: 1.5px solid var(--ink);
-  border-radius: var(--radius-chassis);
-  box-shadow: var(--shadow-plate-sm);
-  padding: 18px 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+.ablation-row {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 20px;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--hair);
 }
 
 /* ============================================================
-   TEAM — CLEANROOM LABORATORY DOSSIER
+   TEAM — BORDERLESS FILM-CREDITS / STUDIO CATALOGUE
    ============================================================ */
-.dossier-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px;
+.credits-list {
   margin-top: 32px;
+  border-top: 1px solid var(--hair-strong);
 }
 
-.dossier-card {
-  background: var(--plate);
-  border: 1.5px solid var(--ink);
-  border-radius: var(--radius-chassis);
-  box-shadow: var(--shadow-plate);
-  overflow: hidden;
+.credit-row {
+  display: grid;
+  grid-template-columns: minmax(210px, 290px) minmax(0, 1fr);
+  gap: 32px;
+  padding: 32px 0;
+  border-bottom: 1px solid var(--hair);
+}
+
+.credit-roles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 24px;
+}
+
+.credit-role-item {
+  border-left: 2px solid var(--cyan);
+  padding-left: 16px;
   display: flex;
   flex-direction: column;
+  gap: 6px;
 }
 
-.dossier-head {
-  padding: 18px 22px;
-  background: var(--plate-pure);
-  border-bottom: 1.5px solid var(--ink);
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
-}
-
-.dossier-body {
-  padding: 18px 22px 22px;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-.role-block {
-  border-left: 3px solid var(--cobalt);
-  padding-left: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.cite-plate {
-  margin-top: 40px;
-  background: var(--plate-pure);
-  border: 1.5px solid var(--ink);
-  border-radius: var(--radius-chassis);
-  box-shadow: var(--shadow-plate);
-  padding: clamp(20px, 3vw, 32px);
+.cite-block {
+  margin-top: 48px;
+  padding-top: 32px;
+  border-top: 1px solid var(--hair-strong);
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -1323,54 +1090,76 @@
 
 .cite-pre {
   margin: 0;
-  padding: 16px 18px;
-  background: var(--chamber);
-  color: var(--chamber-text);
-  border: 1.5px solid var(--ink);
-  border-radius: 4px;
+  padding: 18px 20px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--hair);
+  color: var(--ink-soft);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 12.5px;
   line-height: 1.6;
   overflow-x: auto;
 }
 
 /* ============================================================
-   RESPONSIVE BREAKPOINTS (1080 / 880 / 600 / 375)
+   RESPONSIVE BREAKPOINTS (1024 / 880 / 600 / 375)
    ============================================================ */
-@media (max-width: 1080px) {
-  .bench-deck,
+@media (max-width: 1024px) {
+  .stage-hud-grid {
+    flex-wrap: wrap;
+  }
   .demo-work-grid,
-  .story-columns,
-  .bento-metrics {
+  .story-columns {
     grid-template-columns: 1fr;
   }
-  .bench-eyepiece {
-    border-right: none;
-    border-bottom: 1px solid var(--chamber-line);
+  .demo-rail {
+    border-left: none;
+    border-top: 1px solid var(--hair);
   }
   .story-sticky-col {
     position: static;
   }
-  .cartridge-grid {
-    grid-template-columns: 1fr;
-  }
 }
 
 @media (max-width: 880px) {
-  .home-poster-top,
+  .stage-hero {
+    min-height: 760px;
+  }
+  .stage-vignette {
+    background: linear-gradient(
+      180deg,
+      rgba(4, 6, 10, 0.52) 0%,
+      rgba(4, 6, 10, 0) 15%,
+      rgba(4, 6, 10, 0) 36%,
+      rgba(4, 6, 10, 0.86) 54%,
+      rgba(4, 6, 10, 0.97) 72%,
+      var(--void) 100%
+    );
+  }
+  .stage-hud-grid {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .stage-controls-dock {
+    align-items: flex-start;
+  }
+  .stage-controls-row {
+    justify-content: flex-start;
+  }
+  .horizon-numbers,
   .freq-grid,
-  .dossier-grid,
-  .ablation-grid {
+  .credit-row {
     grid-template-columns: 1fr;
   }
-  .poster-spec {
-    border-left: none;
-    border-top: 2px solid var(--ink);
+  .horizon-stat + .horizon-stat {
     padding-left: 0;
-    padding-top: 16px;
+    padding-top: 22px;
+    border-left: none;
+    border-top: 1px solid var(--hair);
   }
-  .bento-right-stack {
+  .ablation-row {
     grid-template-columns: 1fr;
+    gap: 8px;
   }
   .flow-step {
     grid-template-columns: 28px 1fr;
@@ -1378,6 +1167,14 @@
 }
 
 @media (max-width: 600px) {
+  .seg-group {
+    border-radius: 16px;
+  }
+  .viewport-bar,
+  .split-range-strip,
+  .contact-sheet {
+    padding-inline: 16px;
+  }
   .metric-bar-row {
     grid-template-columns: 1fr;
     gap: 6px;
@@ -1385,11 +1182,8 @@
   .peak-row {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .bench-readout-strip {
-    grid-template-columns: 1fr;
-  }
-  .bench-readout-cell + .bench-readout-cell {
-    border-left: none;
-    border-top: 1px solid var(--chamber-line);
+  .stage-drag-hint {
+    font-size: 10.5px;
+    padding: 4px 11px;
   }
 }

@@ -1,15 +1,34 @@
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight } from 'lucide-react';
-import { HeroScan } from '../components/HeroScan';
+import { useReducedMotion } from 'framer-motion';
+import { ArrowUpRight, RotateCcw, Box, Square, Grid3x3, Activity } from 'lucide-react';
 import { CountUp } from '../components/CountUp';
+import { SignalScope } from '../components/SignalScope';
+import type { WaferRenderMode } from '../components/Wafer3D';
 import {
+  analyzeCell,
   fetchPipelines,
   fetchResults,
+  type AnalyzeResponse,
   type PipelineInfo,
   type PipelineKey,
   type ResultsResponse,
 } from '../lib/api';
+import { HERO_CELL, resolveSample } from '../lib/samples';
+
+const Wafer3D = lazy(() =>
+  import('../components/Wafer3D').then((m) => ({ default: m.Wafer3D })),
+);
+
+const STAGE_LABELS: Record<string, string> = {
+  input: 'Input',
+  enhancement: 'Enhancement',
+  restoration: 'Restoration',
+  frequency: 'Busbar notch',
+  segmentation: 'Segmentation',
+  morphology: 'Morphology',
+  final_mask: 'Final mask',
+};
 
 function formatDelta(delta: number | null | undefined): string {
   if (delta == null) return '';
@@ -18,11 +37,20 @@ function formatDelta(delta: number | null | undefined): string {
 }
 
 export function HomePage() {
+  const prefersReduced = useReducedMotion();
   const [results, setResults] = useState<ResultsResponse | null>(null);
   const [pipelines, setPipelines] = useState<PipelineInfo[]>([]);
   const [apiError, setApiError] = useState<string | null>(null);
-  const [heroPipeline, setHeroPipeline] = useState<PipelineKey>('a');
-  const [userOverrode, setUserOverrode] = useState<boolean>(false);
+
+  const [pipeline, setPipeline] = useState<PipelineKey>('a');
+  const [renderMode, setRenderMode] = useState<WaferRenderMode>('relief');
+  const [scanTrigger, setScanTrigger] = useState<number>(1);
+  const [analysis, setAnalysis] = useState<AnalyzeResponse | null>(null);
+  const [analyzing, setAnalyzing] = useState<boolean>(true);
+  const [imageUrl, setImageUrl] = useState<string>('/samples/img000006.jpg');
+
+  const [scopeOpen, setScopeOpen] = useState<boolean>(false);
+  const [scanRow, setScanRow] = useState<number>(420);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -30,87 +58,311 @@ export function HomePage() {
       .then(([resData, pipeData]) => {
         setResults(resData);
         setPipelines(pipeData);
-        const key = resData.headline?.subject_key;
-        if (
-          !userOverrode &&
-          (key === 'pipeline_a' || key === 'pipeline_b' || key === 'pipeline_c')
-        ) {
-          setHeroPipeline(key.replace('pipeline_', '') as PipelineKey);
-        }
       })
       .catch((err) => {
         if (err instanceof DOMException && err.name === 'AbortError') return;
-        setApiError(err instanceof Error ? err.message : 'Unable to reach /api/results.');
+        setApiError(err instanceof Error ? err.message : 'Unable to reach API.');
       });
     return () => controller.abort();
-  }, [userOverrode]);
+  }, []);
 
+  useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
+    setAnalyzing(true);
+
+    (async () => {
+      try {
+        const resolved = await resolveSample(HERO_CELL);
+        const url = resolved.url || '/samples/img000006.jpg';
+        if (active) setImageUrl(url);
+        const imgRes = await fetch(url, { signal: controller.signal });
+        if (!imgRes.ok) return;
+        const blob = await imgRes.blob();
+        const data = await analyzeCell({
+          image: blob,
+          filename: url.split('/').pop() || 'img000006.jpg',
+          pipeline,
+          signal: controller.signal,
+        });
+        if (!active) return;
+        setAnalysis(data);
+        setAnalyzing(false);
+        setScanTrigger((n) => n + 1);
+      } catch (err) {
+        if (!active || (err instanceof DOMException && err.name === 'AbortError')) return;
+        setAnalyzing(false);
+      }
+    })();
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [pipeline]);
+
+  const [imgH, imgW] = analysis?.image_shape ?? [775, 776];
   const headline = results?.headline;
   const f1 = headline?.metrics['f1_iou0.3'];
   const countErr = headline?.metrics.count_error_mean;
   const iou = headline?.metrics.box_union_iou;
+  const activePipeInfo = pipelines.find((p) => p.id === pipeline);
 
   return (
     <>
-      {/* Full-Width Architectural Poster + Recessed Optical Bench */}
-      <section className="home-poster">
-        <div className="wrap">
-          <div className="home-poster-top">
-            <h1 className="poster-title">
-              Classical vision for solar silicon.
-            </h1>
+      {/* Full-Viewport 100dvh Interactive 3D Height-Mapped Silicon Wafer Stage */}
+      <section className="stage-hero" aria-label="Interactive 3D solar wafer showcase">
+        <div className="stage-canvas-layer">
+          <Suspense
+            fallback={
+              <div className="wafer3d-fallback">
+                <img
+                  src={imageUrl}
+                  alt="Near-infrared electroluminescence image of polycrystalline solar cell img000006"
+                  width={776}
+                  height={775}
+                  fetchPriority="high"
+                  className="wafer3d-fallback-img"
+                />
+              </div>
+            }
+          >
+            <Wafer3D
+              imageSrc={imageUrl}
+              imageShape={[imgH, imgW]}
+              boxes={analysis?.boxes ?? []}
+              mode={renderMode}
+              reliefDepth={0.28}
+              scanTrigger={scanTrigger}
+              probeRowNorm={scopeOpen ? scanRow / Math.max(1, imgH - 1) : null}
+              reducedMotion={Boolean(prefersReduced)}
+              heroLayout
+            />
+          </Suspense>
+        </div>
 
-            <div className="poster-spec">
-              <p className="poster-deck">
-                Training-free defect localization in near-infrared electroluminescence cells.
-                Inspect real pixel waveforms, Fourier busbar notching, and deterministic bounding
-                boxes directly from Python.
+        <div className="stage-vignette" aria-hidden="true" />
+
+        <div className="stage-drag-hint mono" aria-hidden="true">
+          Drag wafer to rotate in 3D
+        </div>
+
+        <div className="stage-hud-bottom">
+          <div className="wrap stage-hud-grid">
+            <div>
+              <h1 className="hero-display">Solar silicon, decoded.</h1>
+              <p className="hero-sub">
+                Training-free defect localization in near-infrared electroluminescence cells using
+                classical image processing only.
               </p>
-              <div className="poster-actions">
-                <Link to="/demo" className="btn btn-primary">
-                  Open live workbench
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+                <Link to="/demo" className="pill-btn pill-lumen">
+                  Open inspection studio
                   <ArrowUpRight size={16} aria-hidden="true" />
                 </Link>
-                <Link to="/how-it-works" className="btn btn-plate">
-                  Signal atlas
+                <Link to="/how-it-works" className="pill-btn pill-glass">
+                  Explore signal stages
                 </Link>
               </div>
             </div>
-          </div>
 
-          <HeroScan
-            preferredPipeline={heroPipeline}
-            onPipelineChange={(key) => {
-              setUserOverrode(true);
-              setHeroPipeline(key);
-            }}
-          />
+            {/* Translucent Floating Optical Control Dock */}
+            <div className="stage-controls-dock">
+              <div className="stage-controls-row">
+                <div className="seg-group" role="group" aria-label="3D wafer view mode">
+                  <button
+                    type="button"
+                    className={`seg-item${renderMode === 'relief' ? ' active' : ''}`}
+                    aria-pressed={renderMode === 'relief'}
+                    onClick={() => setRenderMode('relief')}
+                  >
+                    <Box size={13} aria-hidden="true" />
+                    3D Relief
+                  </button>
+                  <button
+                    type="button"
+                    className={`seg-item${renderMode === 'flat' ? ' active' : ''}`}
+                    aria-pressed={renderMode === 'flat'}
+                    onClick={() => setRenderMode('flat')}
+                  >
+                    <Square size={12} aria-hidden="true" />
+                    2D Optical
+                  </button>
+                  <button
+                    type="button"
+                    className={`seg-item${renderMode === 'wireframe' ? ' active' : ''}`}
+                    aria-pressed={renderMode === 'wireframe'}
+                    onClick={() => setRenderMode('wireframe')}
+                  >
+                    <Grid3x3 size={13} aria-hidden="true" />
+                    Terrain
+                  </button>
+                </div>
+
+                <div className="seg-group" role="radiogroup" aria-label="Active pipeline">
+                  {(['a', 'b', 'c'] as PipelineKey[]).map((key) => (
+                    <button
+                      key={key}
+                      type="button"
+                      role="radio"
+                      aria-checked={pipeline === key}
+                      className={`seg-item mono${pipeline === key ? ' active-amber' : ''}`}
+                      onClick={() => setPipeline(key)}
+                    >
+                      {key.toUpperCase()}
+                    </button>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  className="pill-btn pill-glass pill-sm"
+                  onClick={() => setScanTrigger((n) => n + 1)}
+                  disabled={!analysis}
+                  aria-label="Replay laser scan"
+                >
+                  <RotateCcw size={13} aria-hidden="true" />
+                  Scan
+                </button>
+              </div>
+
+              <div className="stage-live-metrics mono" role="status" aria-live="polite">
+                {analyzing ? (
+                  <span>Running Pipeline {pipeline.toUpperCase()} on {HERO_CELL.id}…</span>
+                ) : analysis ? (
+                  <>
+                    <span>
+                      <strong style={{ color: 'var(--amber-hot)' }}>{analysis.count}</strong> regions
+                    </span>
+                    <span>
+                      <strong>{analysis.area_pct.toFixed(1)}%</strong> area
+                    </span>
+                    <span>
+                      <strong>{Math.round(analysis.total_time_s * 1000)} ms</strong> CPU
+                    </span>
+                    <span>{HERO_CELL.id} (dev)</span>
+                  </>
+                ) : (
+                  <span>{HERO_CELL.id} (dev, PVEL-AD)</span>
+                )}
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* Asymmetric Precision Benchmark Bento — 100% live from GET /api/results */}
-      <section className="bento-section">
+      {/* Band 2 — Live Stage Cinema (Real intermediate frames from POST /api/analyze, zero generic 3-card grid) */}
+      <section className="horizon-section">
         <div className="wrap">
-          <div className="section-bar">
+          <div className="horizon-head">
             <div>
-              <h2 className="section-heading">
-                {headline
-                  ? `${headline.subject_label} vs ${headline.baseline_label}`
-                  : 'Measured benchmark'}
+              <h2 className="section-display">
+                Live pipeline telemetry
               </h2>
-              <p style={{ margin: '6px 0 0', fontSize: 14, color: 'var(--ink-muted)' }}>
-                Parsed live from <code className="mono">experiments/experiment_log.csv</code> via{' '}
-                <code className="mono">GET /api/results</code>.
+              <p style={{ margin: '10px 0 0', fontSize: 15, color: 'var(--ink-soft)', maxWidth: '58ch' }}>
+                {activePipeInfo
+                  ? `${activePipeInfo.label} (${activePipeInfo.config_path}): ${activePipeInfo.description}`
+                  : 'Inspect every intermediate uint8 image and binary mask produced live by Python.'}
               </p>
             </div>
+
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
+              <div className="seg-group" role="radiogroup" aria-label="Cinema pipeline">
+                {(['a', 'b', 'c'] as PipelineKey[]).map((key) => (
+                  <button
+                    key={key}
+                    type="button"
+                    role="radio"
+                    aria-checked={pipeline === key}
+                    className={`seg-item${pipeline === key ? ' active' : ''}`}
+                    onClick={() => setPipeline(key)}
+                  >
+                    Pipeline {key.toUpperCase()}
+                    {key === 'c' ? ' · Notch' : ''}
+                  </button>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                className={`pill-btn pill-glass pill-sm${scopeOpen ? ' active-cyan' : ''}`}
+                aria-pressed={scopeOpen}
+                onClick={() => setScopeOpen((v) => !v)}
+              >
+                <Activity size={14} aria-hidden="true" />
+                {scopeOpen ? 'Hide signal scope' : '1-D row scope'}
+              </button>
+            </div>
+          </div>
+
+          {analysis && (
+            <div className="cinema-strip">
+              {analysis.stages.map((stage, idx) => (
+                <Link
+                  key={`${analysis.pipeline}-${stage.name}`}
+                  to={`/demo?pipeline=${analysis.pipeline}`}
+                  className="cinema-frame"
+                  style={{ textDecoration: 'none' }}
+                >
+                  <div className="cinema-thumb">
+                    <img
+                      src={`data:image/png;base64,${stage.png_base64}`}
+                      alt={`${STAGE_LABELS[stage.name] || stage.name} output of Pipeline ${analysis.pipeline.toUpperCase()}`}
+                      loading="lazy"
+                    />
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', fontSize: 13 }}>
+                    <span style={{ fontWeight: 600, color: 'var(--ink)' }}>
+                      {idx + 1}. {STAGE_LABELS[stage.name] || stage.name}
+                    </span>
+                    <span className="mono" style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
+                      {stage.time_s != null ? `${Math.round(stage.time_s * 1000)} ms` : 'uint8'}
+                    </span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
+
+          {scopeOpen && (
+            <div style={{ marginTop: 28, borderTop: '1px solid var(--hair)', paddingTop: 12 }}>
+              <SignalScope
+                imageSrc={imageUrl}
+                imageShape={[imgH, imgW]}
+                scanRow={scanRow}
+                onScanRowChange={setScanRow}
+                boxes={analysis?.boxes ?? []}
+                showHistogram
+              />
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Band 3 — Open Borderless Live Benchmark Horizon (100% live from GET /api/results) */}
+      <section className="horizon-section" style={{ paddingBottom: 'clamp(64px, 8vw, 112px)' }}>
+        <div className="wrap">
+          <div className="horizon-head">
+            <div>
+              <h2 className="section-display">
+                {headline
+                  ? `${headline.subject_label} vs ${headline.baseline_label}`
+                  : 'Measured on PVEL-AD'}
+              </h2>
+              <p style={{ margin: '10px 0 0', fontSize: 14.5, color: 'var(--ink-muted)' }}>
+                Streamed live from <code className="mono">experiments/experiment_log.csv</code> via{' '}
+                <code className="mono">GET /api/results</code> — never hard-coded.
+              </p>
+            </div>
+
             <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
               {headline && (
-                <span className="stamp">
-                  PVEL-AD {headline.split} split, n={headline.image_count?.toLocaleString()}
+                <span className="meta-chip meta-chip-cyan">
+                  {headline.split} split · n = {headline.image_count?.toLocaleString()}
                 </span>
               )}
-              <Link to="/results" className="btn btn-plate btn-sm">
-                Full lab results
+              <Link to="/results" className="pill-btn pill-glass pill-sm">
+                Explore all studies
                 <ArrowUpRight size={14} aria-hidden="true" />
               </Link>
             </div>
@@ -118,165 +370,47 @@ export function HomePage() {
 
           {apiError ? (
             <div className="callout callout-error" role="alert">
-              Could not load live benchmarks from <code className="mono">GET /api/results</code> ({apiError}).
+              Unable to reach <code className="mono">GET /api/results</code> ({apiError}).
             </div>
           ) : (
-            <div className="bento-metrics">
-              {/* Dominant Cobalt Hero Metric Plate */}
-              <div className="metric-hero-plate">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-                  <span style={{ fontSize: 15, fontWeight: 700 }}>F1 at IoU 0.3</span>
-                  <span
-                    className="mono"
-                    style={{
-                      fontSize: 11.5,
-                      padding: '3px 8px',
-                      background: 'rgba(255,255,255,0.16)',
-                      borderRadius: 3,
-                    }}
-                  >
-                    greedy 1-to-1
-                  </span>
-                </div>
-
-                <div className="metric-giant tabular">
+            <div className="horizon-numbers">
+              <div className="horizon-stat">
+                <span style={{ fontSize: 13.5, color: 'var(--ink-muted)' }}>F1 at IoU 0.3</span>
+                <div className="horizon-num glow tabular">
                   <CountUp value={f1?.value} decimals={3} />
                 </div>
-
-                <div className="mono" style={{ fontSize: 13, opacity: 0.94 }}>
+                <span className="mono" style={{ fontSize: 12.5, color: 'var(--ink-soft)' }}>
                   {f1?.baseline_formatted
-                    ? `${formatDelta(f1.delta_pct)} vs ${f1.baseline_formatted} Baseline 2`
-                    : 'Reading experiment log…'}
-                </div>
+                    ? `${formatDelta(f1.delta_pct)} vs ${f1.baseline_formatted} baseline`
+                    : 'Loading…'}
+                </span>
               </div>
 
-              {/* Right Precision Specification Plates */}
-              <div className="bento-right-stack">
-                <div className="metric-sub-plate">
-                  <span style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--ink-muted)' }}>
-                    Mean count error
-                  </span>
-                  <div className="metric-med tabular">
-                    <CountUp value={countErr?.value} decimals={1} />
-                  </div>
-                  <div className="mono" style={{ fontSize: 12, color: 'var(--ink-secondary)' }}>
-                    {countErr?.baseline_formatted ? (
-                      <>
-                        <strong style={{ color: 'var(--cobalt)' }}>
-                          {formatDelta(countErr.delta_pct)}
-                        </strong>{' '}
-                        vs {countErr.baseline_formatted} boxes/cell
-                      </>
-                    ) : (
-                      'Loading…'
-                    )}
-                  </div>
+              <div className="horizon-stat">
+                <span style={{ fontSize: 13.5, color: 'var(--ink-muted)' }}>Mean count error</span>
+                <div className="horizon-num tabular">
+                  <CountUp value={countErr?.value} decimals={1} />
                 </div>
+                <span className="mono" style={{ fontSize: 12.5, color: 'var(--ink-soft)' }}>
+                  {countErr?.baseline_formatted
+                    ? `${formatDelta(countErr.delta_pct)} vs ${countErr.baseline_formatted} boxes/cell`
+                    : 'Loading…'}
+                </span>
+              </div>
 
-                <div className="metric-sub-plate">
-                  <span style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--ink-muted)' }}>
-                    Box-union IoU (primary)
-                  </span>
-                  <div className="metric-med tabular">
-                    <CountUp value={iou?.mean} decimals={3} />
-                  </div>
-                  <div className="mono" style={{ fontSize: 12, color: 'var(--ink-secondary)' }}>
-                    {iou?.std_formatted
-                      ? `± ${iou.std_formatted} (baseline ${iou.baseline_formatted})`
-                      : 'Loading…'}
-                  </div>
+              <div className="horizon-stat">
+                <span style={{ fontSize: 13.5, color: 'var(--ink-muted)' }}>Box-union IoU (primary)</span>
+                <div className="horizon-num tabular">
+                  <CountUp value={iou?.mean} decimals={3} />
                 </div>
-
-                <div className="metric-full-note">
-                  <span style={{ fontSize: 13.5, color: 'var(--ink-secondary)', maxWidth: '58ch' }}>
-                    <strong style={{ color: 'var(--ink)' }}>Zero hard-coded results:</strong> as
-                    tuned <code className="mono">configs/tuned/</code> runs and held-out test rows
-                    land in <code className="mono">experiment_log.csv</code>, every headline and
-                    table updates automatically.
-                  </span>
-                  <Link to="/results" className="btn btn-primary btn-sm">
-                    Inspect studies
-                  </Link>
-                </div>
+                <span className="mono" style={{ fontSize: 12.5, color: 'var(--ink-soft)' }}>
+                  {iou?.std_formatted
+                    ? `± ${iou.std_formatted} (baseline ${iou.baseline_formatted})`
+                    : 'Loading…'}
+                </span>
               </div>
             </div>
           )}
-
-          {/* Three Hardware Pipeline Cartridges */}
-          <div className="section-bar" style={{ marginTop: 48 }}>
-            <div>
-              <h2 className="section-heading">Three deterministic pipelines</h2>
-              <p style={{ margin: '6px 0 0', fontSize: 14, color: 'var(--ink-muted)' }}>
-                YAML-configured classical vision chains with automatic width scaling (
-                <code className="mono">reference_width: 1024</code>).
-              </p>
-            </div>
-            <Link to="/how-it-works" className="btn btn-plate btn-sm">
-              Walk stage by stage
-              <ArrowUpRight size={14} aria-hidden="true" />
-            </Link>
-          </div>
-
-          <div className="cartridge-grid">
-            {pipelines.map((pipe) => {
-              const isC = pipe.id === 'c';
-              const ops = pipe.stages.filter((s) => s.id !== 'input' && s.id !== 'decision');
-              return (
-                <article
-                  key={pipe.id}
-                  className={`cartridge${isC ? ' cartridge-featured' : ''}`}
-                >
-                  <div className="cartridge-head">
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                      <span className="cartridge-id">{pipe.id.toUpperCase()}</span>
-                      <h3 style={{ margin: 0, fontSize: 19, fontWeight: 800, letterSpacing: '-0.025em' }}>
-                        {pipe.label}
-                      </h3>
-                    </div>
-                    {pipe.has_frequency_notch && (
-                      <span className="stamp stamp-cobalt">FFT Notch</span>
-                    )}
-                  </div>
-
-                  <p style={{ margin: 0, fontSize: 14, lineHeight: 1.52, color: 'var(--ink-secondary)' }}>
-                    {pipe.description}
-                  </p>
-
-                  <div className="stage-chips" aria-label={`${pipe.label} stages`}>
-                    {ops.map((st) => (
-                      <span key={st.id} className="stage-chip">
-                        {st.title}
-                      </span>
-                    ))}
-                  </div>
-
-                  <div
-                    style={{
-                      marginTop: 'auto',
-                      paddingTop: 12,
-                      borderTop: '1px solid var(--rule-soft)',
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      gap: 10,
-                    }}
-                  >
-                    <span className="mono" style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
-                      {pipe.config_path}
-                    </span>
-                    <div style={{ display: 'flex', gap: 8 }}>
-                      <Link to={`/demo?pipeline=${pipe.id}`} className="btn btn-primary btn-sm">
-                        Run live
-                      </Link>
-                      <Link to={`/how-it-works?pipeline=${pipe.id}`} className="btn btn-plate btn-sm">
-                        Stages
-                      </Link>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
         </div>
       </section>
     </>

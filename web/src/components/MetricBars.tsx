@@ -28,18 +28,18 @@ export function MetricBars({ items, unit, ariaLabel }: MetricBarsProps) {
       {items.map((item, idx) => {
         const ratio = Math.max(0.018, Math.min(1, item.value / maxVal));
         const fill = item.highlight
-          ? 'var(--cobalt)'
+          ? 'linear-gradient(90deg, #38BDF8 0%, #818CF8 100%)'
           : item.danger
             ? 'var(--danger)'
-            : '#5B6472';
+            : 'rgba(148, 163, 184, 0.42)';
         return (
           <div key={item.id} className="metric-bar-row">
             <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <span
                 style={{
                   fontSize: 13.5,
-                  fontWeight: item.highlight ? 700 : 500,
-                  color: item.highlight ? 'var(--ink)' : 'var(--ink-secondary)',
+                  fontWeight: item.highlight ? 600 : 400,
+                  color: item.highlight ? 'var(--ink)' : 'var(--ink-soft)',
                 }}
               >
                 {item.label}
@@ -70,9 +70,9 @@ export function MetricBars({ items, unit, ariaLabel }: MetricBarsProps) {
               style={{
                 textAlign: 'right',
                 fontSize: 13.5,
-                fontWeight: 700,
+                fontWeight: item.highlight ? 600 : 400,
                 color: item.highlight
-                  ? 'var(--cobalt)'
+                  ? 'var(--cyan)'
                   : item.danger
                     ? 'var(--danger)'
                     : 'var(--ink)',

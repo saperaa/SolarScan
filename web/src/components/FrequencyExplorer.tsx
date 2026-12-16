@@ -109,7 +109,7 @@ export function FrequencyExplorer() {
   const transferSrc = data ? `data:image/png;base64,${data.transfer_h_png_base64}` : '';
 
   return (
-    <div ref={rootRef} className="freq-lab">
+    <div ref={rootRef} style={{ borderTop: '1px solid var(--hair-strong)', paddingTop: 24 }}>
       <div
         style={{
           display: 'flex',
@@ -117,18 +117,16 @@ export function FrequencyExplorer() {
           justifyContent: 'space-between',
           alignItems: 'center',
           gap: 14,
-          paddingBottom: 14,
-          borderBottom: '1px solid var(--chamber-line)',
         }}
       >
-        <div style={{ fontSize: 13.5, color: 'var(--chamber-muted)' }}>
-          Toggle any detected peak pair in <code className="mono" style={{ color: '#fff' }}>log(1 + |F|)</code> to
-          switch its symmetric notch disc on <code className="mono" style={{ color: '#fff' }}>H(u, v)</code>.
+        <div style={{ fontSize: 14, color: 'var(--ink-soft)' }}>
+          Toggle any detected peak pair in <code className="mono">log(1 + |F|)</code> to switch
+          its symmetric notch disc on <code className="mono">H(u, v)</code>.
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
           <button
             type="button"
-            className="btn-chamber"
+            className="pill-btn pill-glass pill-sm"
             onClick={() => setActivePeaks([0, 1, 2, 3])}
           >
             <RotateCcw size={12} aria-hidden="true" />
@@ -136,7 +134,7 @@ export function FrequencyExplorer() {
           </button>
           <button
             type="button"
-            className="btn-chamber"
+            className="pill-btn pill-glass pill-sm"
             onClick={() => setActivePeaks([])}
           >
             Bypass notch
@@ -147,8 +145,8 @@ export function FrequencyExplorer() {
       <div className="freq-grid">
         <div className="freq-panel">
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5 }}>
-            <span style={{ fontWeight: 700, color: '#ffffff' }}>Centred log spectrum</span>
-            <span className="mono" style={{ color: 'var(--chamber-muted)' }}>
+            <span style={{ fontWeight: 600 }}>Centred log spectrum</span>
+            <span className="mono" style={{ color: 'var(--ink-muted)' }}>
               {activePeaks.length} / 4 pairs notched
             </span>
           </div>
@@ -194,8 +192,8 @@ export function FrequencyExplorer() {
                 <button
                   key={peak.index}
                   type="button"
-                  className={`btn-chamber mono${isActive ? ' active' : ''}`}
-                  style={{ flexDirection: 'column', gap: 1, minHeight: 46, fontSize: 11.5 }}
+                  className={`pill-btn pill-glass pill-sm mono${isActive ? ' active-amber' : ''}`}
+                  style={{ flexDirection: 'column', gap: 1, minHeight: 46, fontSize: 11.5, borderRadius: 12 }}
                   aria-label={`Toggle spectral peak ${peak.index + 1}, period ${peak.period_px ?? 'unknown'} pixels`}
                   aria-pressed={isActive}
                   onMouseEnter={() => setHoveredPeak(peak.index)}
@@ -205,7 +203,7 @@ export function FrequencyExplorer() {
                   onClick={() => togglePeak(peak.index)}
                 >
                   <span>P{peak.index + 1}</span>
-                  <span style={{ opacity: 0.78, fontSize: 10 }}>
+                  <span style={{ opacity: 0.72, fontSize: 10 }}>
                     {peak.period_px ? `${peak.period_px} px` : '—'}
                   </span>
                 </button>
@@ -216,8 +214,8 @@ export function FrequencyExplorer() {
 
         <div className="freq-panel">
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5 }}>
-            <span style={{ fontWeight: 700, color: '#ffffff' }}>Spatial before / after</span>
-            <span className="mono" style={{ color: 'var(--laser-hot)' }}>
+            <span style={{ fontWeight: 600 }}>Spatial before / after</span>
+            <span className="mono" style={{ color: 'var(--amber-hot)' }}>
               {loading
                 ? 'Filtering…'
                 : data
@@ -256,7 +254,7 @@ export function FrequencyExplorer() {
                   alignItems: 'center',
                   gap: 6,
                   fontSize: 11,
-                  color: 'var(--chamber-muted)',
+                  color: 'var(--ink-muted)',
                 }}
               >
                 <SlidersHorizontal size={12} aria-hidden="true" />
@@ -280,9 +278,9 @@ export function FrequencyExplorer() {
                   alt="Binary notch transfer function H(u, v)"
                   width={52}
                   height={52}
-                  style={{ border: '1px solid rgba(238,242,247,0.35)', background: '#fff' }}
+                  style={{ borderRadius: 6, border: '1px solid var(--hair-strong)', background: '#fff' }}
                 />
-                <span className="mono" style={{ fontSize: 10, color: 'var(--chamber-muted)' }}>
+                <span className="mono" style={{ fontSize: 10, color: 'var(--ink-muted)' }}>
                   H(u,v)
                 </span>
               </div>

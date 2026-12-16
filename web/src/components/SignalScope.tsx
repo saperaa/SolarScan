@@ -197,7 +197,7 @@ export function SignalScope({
       if (x === 0) ctx.moveTo(px, py);
       else ctx.lineTo(px, py);
     }
-    ctx.strokeStyle = '#4D88FF';
+    ctx.strokeStyle = '#38BDF8';
     ctx.lineWidth = 1.65;
     ctx.stroke();
 
@@ -206,8 +206,8 @@ export function SignalScope({
     ctx.lineTo(padL, padT + plotH);
     ctx.closePath();
     const grad = ctx.createLinearGradient(0, padT, 0, padT + plotH);
-    grad.addColorStop(0, 'rgba(77, 136, 255, 0.24)');
-    grad.addColorStop(1, 'rgba(77, 136, 255, 0.01)');
+    grad.addColorStop(0, 'rgba(56, 189, 248, 0.24)');
+    grad.addColorStop(1, 'rgba(56, 189, 248, 0.01)');
     ctx.fillStyle = grad;
     ctx.fill();
 
@@ -280,7 +280,7 @@ export function SignalScope({
             <span className="led-dot cobalt" aria-hidden="true" />
             1-D row intensity profile I(x, y)
           </span>
-          <span className="mono" style={{ fontSize: 11, color: 'var(--chamber-muted)' }}>
+          <span className="mono" style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
             {rowStats
               ? `y=${clampedRow} | min ${rowStats.min} / mean ${rowStats.mean} / max ${rowStats.max} | ${rowStats.crossing.length} box hits`
               : 'Sampling pixels…'}
@@ -300,7 +300,7 @@ export function SignalScope({
           <label
             htmlFor={compact ? 'demo-row-scrubber' : 'hero-row-scrubber'}
             className="mono"
-            style={{ fontSize: 11, color: 'var(--chamber-muted)', whiteSpace: 'nowrap' }}
+            style={{ fontSize: 11, color: 'var(--ink-muted)', whiteSpace: 'nowrap' }}
           >
             Scanline y = {clampedRow}
           </label>
@@ -313,7 +313,7 @@ export function SignalScope({
             onChange={(e) => onScanRowChange(Number(e.target.value))}
             className="scope-range"
           />
-          <span className="mono" style={{ fontSize: 10.5, color: 'var(--laser-hot)', whiteSpace: 'nowrap' }}>
+          <span className="mono" style={{ fontSize: 10.5, color: 'var(--amber-hot)', whiteSpace: 'nowrap' }}>
             Amber = box hit
           </span>
         </div>
@@ -326,7 +326,7 @@ export function SignalScope({
               <span className="led-dot" aria-hidden="true" />
               256-bin uint8 intensity histogram
             </span>
-            <span className="mono" style={{ fontSize: 11, color: 'var(--chamber-muted)' }}>
+            <span className="mono" style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
               {pixels ? `${pixels.width}×${pixels.height} px · Otsu T* = ${pixels.otsuT}` : 'Computing…'}
             </span>
           </div>

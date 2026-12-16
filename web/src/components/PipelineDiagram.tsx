@@ -12,25 +12,7 @@ export function PipelineDiagram({
   onSelectStage,
 }: PipelineDiagramProps) {
   return (
-    <div className="flow-plate" role="region" aria-label={`${pipeline.label} typed signal flow`}>
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          padding: '10px 14px',
-          background: 'var(--chassis)',
-          borderBottom: '1.5px solid var(--ink)',
-          fontSize: 12,
-          fontWeight: 700,
-        }}
-      >
-        <span>Typed stage pipeline</span>
-        <span className="mono" style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
-          {pipeline.config_path}
-        </span>
-      </div>
-
+    <div className="flow-list" role="region" aria-label={`${pipeline.label} typed signal flow`}>
       {pipeline.stages.map((stage, idx) => {
         const isActive = activeStageId === stage.id;
         return (
@@ -41,22 +23,15 @@ export function PipelineDiagram({
             aria-current={isActive ? 'step' : undefined}
             onClick={() => onSelectStage(stage.id)}
           >
-            <span
-              className="mono"
-              style={{
-                fontSize: 11,
-                fontWeight: 700,
-                color: isActive ? '#ffffff' : 'var(--cobalt)',
-              }}
-            >
+            <span className="mono" style={{ fontSize: 11, color: isActive ? 'var(--cyan)' : 'var(--ink-muted)' }}>
               {String(idx + 1).padStart(2, '0')}
             </span>
-            <span style={{ fontWeight: 700 }}>{stage.title}</span>
+            <span style={{ fontWeight: 600 }}>{stage.title}</span>
             <span
               className="mono"
               style={{
                 fontSize: 11,
-                color: isActive ? 'rgba(255,255,255,0.88)' : 'var(--ink-muted)',
+                color: 'var(--ink-muted)',
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
                 whiteSpace: 'nowrap',
@@ -64,14 +39,7 @@ export function PipelineDiagram({
             >
               {stage.operations.join(' + ')}
             </span>
-            <span
-              className="mono"
-              style={{
-                fontSize: 10.5,
-                color: isActive ? '#ffffff' : 'var(--ink-secondary)',
-                whiteSpace: 'nowrap',
-              }}
-            >
+            <span className="mono" style={{ fontSize: 10.5, color: 'var(--ink-soft)', whiteSpace: 'nowrap' }}>
               {stage.output_type}
             </span>
           </button>
