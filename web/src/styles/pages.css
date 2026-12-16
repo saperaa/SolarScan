@@ -1,0 +1,1108 @@
+/* ============================================================
+   HOME — Pure Black Editorial Opening + Floating NIR Silicon Wafer
+   ============================================================ */
+.home-stage {
+  min-height: calc(100dvh - var(--nav-h));
+  display: flex;
+  align-items: center;
+  padding: clamp(32px, 5vw, 68px) 0 clamp(44px, 6vw, 76px);
+  border-bottom: 1px solid var(--rule-hair);
+}
+
+.home-stage-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(32px, 5vw, 72px);
+}
+
+.home-title {
+  font-size: clamp(3rem, 6.2vw, 5.75rem);
+  font-weight: 700;
+  line-height: 0.96;
+  letter-spacing: -0.045em;
+  color: var(--text-primary);
+  margin: 0 0 26px;
+  text-wrap: balance;
+}
+
+.home-deck {
+  font-size: clamp(1.05rem, 1.35vw, 1.25rem);
+  line-height: 1.52;
+  color: var(--text-secondary);
+  max-width: 44ch;
+  margin: 0 0 34px;
+}
+
+.home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+/* Floating Silicon EL Specimen — Soft NIR Bloom in Pitch Black */
+.specimen-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.specimen-bloom-halo {
+  position: relative;
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+.specimen-bloom-halo::before {
+  content: '';
+  position: absolute;
+  inset: -12%;
+  background:
+    radial-gradient(
+      ellipse 70% 68% at 50% 50%,
+      rgba(224, 234, 248, 0.2) 0%,
+      rgba(170, 188, 212, 0.07) 45%,
+      rgba(0, 0, 0, 0) 74%
+    );
+  filter: blur(18px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.specimen-frame {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  background: #000;
+  overflow: hidden;
+  cursor: crosshair;
+  box-shadow:
+    0 0 0 1px rgba(241, 244, 248, 0.14),
+    0 32px 96px rgba(0, 0, 0, 0.9),
+    0 0 70px rgba(210, 224, 240, 0.12);
+}
+
+.specimen-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: contrast(1.08) brightness(1.04);
+}
+
+/* Soft edge darkroom feather so silicon radiates smoothly from obsidian */
+.specimen-vignette {
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 42px 10px rgba(0, 0, 0, 0.62);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.reticle-corner {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-color: rgba(244, 246, 249, 0.52);
+  border-style: solid;
+  pointer-events: none;
+  z-index: 6;
+}
+.reticle-corner.tl { top: 12px; left: 12px; border-width: 1px 0 0 1px; }
+.reticle-corner.tr { top: 12px; right: 12px; border-width: 1px 1px 0 0; }
+.reticle-corner.bl { bottom: 12px; left: 12px; border-width: 0 0 1px 1px; }
+.reticle-corner.br { bottom: 12px; right: 12px; border-width: 0 1px 1px 0; }
+
+.scan-unscanned {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.42);
+  z-index: 3;
+  pointer-events: none;
+  transform-origin: bottom center;
+  will-change: transform;
+}
+
+.scan-rig {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.scan-afterglow {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -148px;
+  height: 148px;
+  background: linear-gradient(
+    180deg,
+    rgba(245, 166, 35, 0) 0%,
+    rgba(245, 166, 35, 0.06) 46%,
+    rgba(245, 166, 35, 0.24) 86%,
+    rgba(255, 226, 166, 0.56) 98%,
+    rgba(255, 255, 255, 0.85) 100%
+  );
+}
+
+.scan-laser {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -1px;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    rgba(245, 166, 35, 0.15) 0%,
+    #ffd480 20%,
+    #ffffff 50%,
+    #ffd480 80%,
+    rgba(245, 166, 35, 0.15) 100%
+  );
+  box-shadow:
+    0 0 18px 3px rgba(245, 166, 35, 0.9),
+    0 0 48px 8px rgba(245, 166, 35, 0.36);
+}
+
+.scan-y-tag {
+  position: absolute;
+  right: 12px;
+  top: -26px;
+  font-size: 11px;
+  color: var(--accent-hot);
+  background: rgba(0, 0, 0, 0.84);
+  padding: 2px 7px;
+  border: 1px solid rgba(245, 166, 35, 0.65);
+}
+
+.specimen-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.specimen-meta-bar {
+  width: 100%;
+  max-width: 600px;
+  min-height: 49px;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--rule-hair);
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.specimen-readout {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-primary);
+}
+
+.specimen-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.inline-pipe-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--rule-hair);
+  gap: 4px;
+}
+
+.inline-pipe-tab {
+  min-width: 32px;
+  min-height: 32px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+
+.inline-pipe-tab.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+.cursor-readout {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  padding: 3px 8px;
+  font-size: 11px;
+  color: var(--text-primary);
+  background: rgba(0, 0, 0, 0.84);
+  border: 1px solid var(--rule-mid);
+  z-index: 8;
+  pointer-events: none;
+}
+
+/* Home Monumental Live Metric Ledger — Pure hairlines, zero SaaS cards */
+.ledger-section {
+  padding: clamp(56px, 7vw, 96px) 0;
+  border-bottom: 1px solid var(--rule-hair);
+}
+
+.ledger-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 14px;
+  margin-bottom: 36px;
+}
+
+.ledger-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid var(--rule-mid);
+  border-bottom: 1px solid var(--rule-hair);
+}
+
+.ledger-cell {
+  padding: 32px 28px 34px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ledger-cell + .ledger-cell {
+  padding-left: 32px;
+  border-left: 1px solid var(--rule-hair);
+}
+
+.ledger-label {
+  font-size: 13.5px;
+  color: var(--text-muted);
+}
+
+.ledger-number {
+  font-size: clamp(2.6rem, 4.8vw, 4.4rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--text-primary);
+}
+
+.ledger-number.accent {
+  color: var(--accent);
+}
+
+.ledger-sub {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.ledger-sub strong {
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+/* Home Pipeline Editorial Index (full-width hairline rows) */
+.index-list {
+  margin-top: 32px;
+  border-top: 1px solid var(--rule-mid);
+}
+
+.index-row {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 24px;
+  padding: 24px 0;
+  border-bottom: 1px solid var(--rule-hair);
+  transition: padding-left 180ms var(--ease-expo);
+}
+
+.index-row:hover {
+  padding-left: 10px;
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.index-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.text-link {
+  color: var(--text-primary);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 600;
+  border-bottom: 1px solid var(--border-control);
+  padding-bottom: 2px;
+  transition: color 150ms ease, border-color 150ms ease;
+}
+
+.text-link:hover {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+/* ============================================================
+   DEMO — FULL-BLEED DARKROOM OPTICAL WORKBENCH
+   ============================================================ */
+.demo-shell {
+  min-height: calc(100dvh - var(--nav-h));
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-void);
+  position: relative;
+}
+
+.demo-drop-overlay {
+  position: fixed;
+  inset: var(--nav-h) 0 0 0;
+  z-index: 80;
+  background: rgba(0, 0, 0, 0.88);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.demo-drop-frame {
+  width: min(640px, 100%);
+  padding: 56px 32px;
+  border: 1.5px dashed var(--accent);
+  box-shadow: 0 0 80px rgba(245, 166, 35, 0.18);
+  text-align: center;
+  background: var(--bg-chamber);
+}
+
+/* Slim top instrument command bar */
+.demo-command-bar {
+  border-bottom: 1px solid var(--rule-hair);
+  background: var(--bg-chamber);
+  padding: 12px 0;
+}
+
+.demo-command-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.demo-command-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Sample film strip bar */
+.demo-samples-bar {
+  border-bottom: 1px solid var(--rule-hair);
+  background: var(--bg-void);
+  padding: 10px 0;
+}
+
+.demo-samples-inner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  overflow-x: auto;
+}
+
+.sample-pill {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 3px 10px 3px 4px;
+  border: 1px solid var(--rule-mid);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  transition: border-color 140ms ease, color 140ms ease;
+}
+
+.sample-pill:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.sample-pill.active {
+  border-color: var(--accent);
+  color: var(--text-primary);
+  background: var(--accent-soft);
+}
+
+.sample-pill:disabled {
+  opacity: 0.48;
+  border-style: dashed;
+  cursor: not-allowed;
+}
+
+.sample-pill img {
+  width: 30px;
+  height: 30px;
+  object-fit: cover;
+  background: #000;
+}
+
+/* Main darkroom stage + clean hairline telemetry ledger */
+.demo-main-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 310px;
+  min-height: 0;
+}
+
+.demo-canvas-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--bg-void);
+}
+
+.demo-side-ledger {
+  border-left: 1px solid var(--rule-hair);
+  background: var(--bg-chamber);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.side-stat-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-bottom: 1px solid var(--rule-hair);
+}
+
+.side-stat {
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--rule-hair);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.side-stat:nth-child(odd) {
+  border-right: 1px solid var(--rule-hair);
+}
+
+.side-stat-k {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.side-stat-v {
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--text-primary);
+}
+
+.side-stat-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.boxes-ledger {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: 440px;
+}
+
+.boxes-ledger-head {
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--rule-hair);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.boxes-ledger-scroll {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.box-ledger-row {
+  width: 100%;
+  text-align: left;
+  padding: 9px 18px;
+  border: none;
+  border-bottom: 1px solid var(--rule-hair);
+  background: transparent;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.box-ledger-row:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.box-ledger-row.selected {
+  background: var(--accent-soft);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+/* Optical Viewport */
+.viewport-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 24px;
+  border-bottom: 1px solid var(--rule-hair);
+}
+
+.viewport-mode-tabs {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.viewport-stage {
+  flex: 1;
+  padding: clamp(12px, 1.8vw, 22px) clamp(16px, 2.5vw, 32px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow-x: clip;
+}
+
+.optical-frame {
+  position: relative;
+  width: 100%;
+  background: #000;
+  overflow: hidden;
+  cursor: crosshair;
+  box-shadow:
+    0 0 0 1px rgba(244, 246, 249, 0.14),
+    0 24px 72px rgba(0, 0, 0, 0.88),
+    0 0 60px rgba(210, 224, 240, 0.09);
+}
+
+.optical-zoom-plane {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transition: transform 140ms ease-out;
+}
+
+.optical-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.optical-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.split-blade {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1.5px;
+  background: #ffffff;
+  box-shadow: 0 0 14px rgba(0, 0, 0, 0.9);
+  z-index: 6;
+  pointer-events: none;
+}
+
+.split-grip {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #000;
+  border: 1.5px solid var(--accent);
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 7;
+  touch-action: none;
+}
+
+.corner-label {
+  position: absolute;
+  top: 10px;
+  padding: 3px 8px;
+  font-size: 11px;
+  background: rgba(0, 0, 0, 0.82);
+  border: 1px solid var(--rule-mid);
+  color: var(--text-primary);
+  z-index: 5;
+  pointer-events: none;
+}
+.corner-label.left { left: 10px; }
+.corner-label.right { right: 10px; border-color: var(--accent); color: var(--accent); }
+
+.optical-loupe {
+  position: absolute;
+  width: 158px;
+  height: 158px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 1.5px solid var(--accent);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.9);
+  overflow: hidden;
+  z-index: 9;
+  pointer-events: none;
+  background: #000;
+}
+
+.optical-loupe-img {
+  width: 100%;
+  height: 100%;
+  background-size: 250% 250%;
+  background-repeat: no-repeat;
+}
+
+.loupe-cross-h,
+.loupe-cross-v {
+  position: absolute;
+  background: rgba(245, 166, 35, 0.45);
+}
+.loupe-cross-h { top: 50%; left: 0; right: 0; height: 1px; }
+.loupe-cross-v { left: 50%; top: 0; bottom: 0; width: 1px; }
+
+.loupe-readout {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0, 0, 0, 0.9);
+  padding: 2px 7px;
+  font-size: 9.5px;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.split-range-strip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 24px;
+  border-bottom: 1px solid var(--rule-hair);
+  background: var(--bg-chamber);
+}
+
+.optical-range {
+  flex: 1;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+/* Darkroom Contact-Sheet Filmstrip */
+.contact-sheet {
+  border-top: 1px solid var(--rule-hair);
+  background: var(--bg-chamber);
+  padding: 16px 24px 20px;
+}
+
+.contact-strip {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  margin-top: 12px;
+  padding-bottom: 4px;
+}
+
+.contact-frame {
+  flex: 0 0 144px;
+  text-align: left;
+  border: none;
+  padding: 0;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.contact-thumb {
+  width: 144px;
+  height: 98px;
+  border: 1px solid var(--rule-mid);
+  background: #000;
+  overflow: hidden;
+  transition: border-color 140ms ease;
+}
+
+.contact-frame.active .contact-thumb {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.contact-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ============================================================
+   HOW IT WORKS — Editorial Monograph + Scroll Story
+   ============================================================ */
+.page-header {
+  padding: clamp(44px, 6vw, 80px) 0 clamp(28px, 4vw, 44px);
+  border-bottom: 1px solid var(--rule-hair);
+}
+
+.page-title {
+  font-size: clamp(2.4rem, 5vw, 4.2rem);
+  font-weight: 700;
+  line-height: 0.98;
+  letter-spacing: -0.04em;
+  margin: 0 0 18px;
+  max-width: 18ch;
+  text-wrap: balance;
+}
+
+.page-lead {
+  font-size: clamp(1rem, 1.25vw, 1.15rem);
+  line-height: 1.58;
+  color: var(--text-secondary);
+  max-width: 62ch;
+  margin: 0;
+}
+
+.story-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--rule-hair);
+}
+
+.story-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(32px, 5vw, 72px);
+  align-items: start;
+  padding: 40px 0 64px;
+}
+
+.story-sticky-col {
+  position: sticky;
+  top: calc(var(--nav-h) + 24px);
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.story-chapter {
+  width: 100%;
+  text-align: left;
+  border: none;
+  border-top: 1px solid var(--rule-hair);
+  background: transparent;
+  padding: 28px 0 28px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-left: 2px solid transparent;
+  transition: border-left-color 180ms ease, background-color 180ms ease;
+}
+
+.story-chapter:hover {
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.story-chapter.active {
+  border-left-color: var(--accent);
+  background: rgba(245, 166, 35, 0.04);
+}
+
+/* Minimal typed pipeline flow diagram */
+.flow-list {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--rule-mid);
+}
+
+.flow-step {
+  width: 100%;
+  text-align: left;
+  border: none;
+  border-bottom: 1px solid var(--rule-hair);
+  background: transparent;
+  padding: 11px 12px;
+  display: grid;
+  grid-template-columns: 32px 130px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.flow-step:hover {
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.flow-step.active {
+  background: var(--accent-soft);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+/* Frequency Explorer */
+.freq-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px;
+  margin-top: 28px;
+}
+
+.freq-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.freq-box {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  background: #000;
+  border: 1px solid var(--rule-mid);
+  overflow: hidden;
+}
+
+.freq-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.peak-ring,
+.peak-sym {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 1.5px solid var(--gt-cyan);
+  background: rgba(56, 189, 248, 0.14);
+}
+
+.peak-ring {
+  z-index: 4;
+  cursor: pointer;
+  transition: transform 140ms ease, border-color 140ms ease;
+}
+
+.peak-sym {
+  pointer-events: none;
+  border-style: dashed;
+}
+
+.peak-ring.active,
+.peak-sym.active {
+  border-color: var(--accent);
+  background: rgba(245, 166, 35, 0.22);
+}
+
+.peak-ring.hovered,
+.peak-sym.hovered {
+  transform: translate(-50%, -50%) scale(1.3);
+  box-shadow: 0 0 18px rgba(245, 166, 35, 0.85);
+}
+
+.peak-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+/* ============================================================
+   RESULTS — Swiss Scientific Publication + Animated SVG Bars
+   ============================================================ */
+.section-band {
+  padding: clamp(44px, 6vw, 72px) 0;
+  border-bottom: 1px solid var(--rule-hair);
+}
+
+.band-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 14px;
+  margin-bottom: 24px;
+}
+
+.band-title {
+  font-size: clamp(1.45rem, 2.4vw, 2rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  margin: 0;
+}
+
+.metric-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 24px 0;
+  border-top: 1px solid var(--rule-mid);
+  border-bottom: 1px solid var(--rule-hair);
+}
+
+.metric-bar-row {
+  display: grid;
+  grid-template-columns: minmax(140px, 220px) minmax(0, 1fr) 92px;
+  align-items: center;
+  gap: 16px;
+}
+
+.metric-bar-track {
+  position: relative;
+  height: 16px;
+  background: var(--bg-surface);
+  border-left: 1px solid var(--rule-mid);
+  overflow: hidden;
+}
+
+.metric-bar-fill {
+  height: 100%;
+  transform-origin: left center;
+}
+
+/* ============================================================
+   TEAM — Open Hairline Roster (Zero Gray Boxes)
+   ============================================================ */
+.roster {
+  border-top: 1.5px solid var(--text-primary);
+  margin-top: 32px;
+}
+
+.roster-row {
+  display: grid;
+  grid-template-columns: minmax(200px, 280px) minmax(0, 1fr);
+  gap: 32px;
+  padding: 28px 0;
+  border-bottom: 1px solid var(--rule-hair);
+}
+
+.roster-roles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 24px;
+}
+
+.roster-role-item {
+  border-left: 2px solid var(--accent);
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cite-block {
+  margin-top: 52px;
+  padding-top: 32px;
+  border-top: 1.5px solid var(--text-primary);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cite-pre {
+  margin: 0;
+  padding: 16px 20px;
+  background: var(--bg-chamber);
+  border-left: 2px solid var(--accent);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.6;
+  overflow-x: auto;
+}
+
+/* ============================================================
+   RESPONSIVE BREAKPOINTS (1024px / 768px / 375px)
+   ============================================================ */
+@media (max-width: 1024px) {
+  .demo-main-grid {
+    grid-template-columns: 1fr;
+  }
+  .demo-side-ledger {
+    border-left: none;
+    border-top: 1px solid var(--rule-hair);
+  }
+  .story-columns {
+    grid-template-columns: 1fr;
+  }
+  .story-sticky-col {
+    position: static;
+  }
+}
+
+@media (max-width: 860px) {
+  .home-stage-grid,
+  .freq-grid,
+  .roster-row {
+    grid-template-columns: 1fr;
+  }
+  .ledger-grid {
+    grid-template-columns: 1fr;
+  }
+  .ledger-cell {
+    padding: 22px 0;
+  }
+  .ledger-cell + .ledger-cell {
+    padding-left: 0;
+    border-left: none;
+    border-top: 1px solid var(--rule-hair);
+  }
+  .index-row {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .flow-step {
+    grid-template-columns: 28px 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .viewport-bar,
+  .split-range-strip,
+  .contact-sheet {
+    padding-inline: 16px;
+  }
+  .metric-bar-row {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .peak-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

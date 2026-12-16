@@ -1,0 +1,38 @@
+:root {
+  /* True pitch-black EL optical chamber + calibrated hairline system */
+  --bg-void: #000000;
+  --bg-chamber: #050709;
+  --bg-surface: #0B0E12;
+  --bg-elevated: #12171E;
+  --bg-hover: #181F29;
+
+  --rule-hair: rgba(241, 244, 248, 0.11);
+  --rule-mid: rgba(241, 244, 248, 0.22);
+  --border-control: #627287;
+  --border-strong: #8799B0;
+
+  --text-primary: #F4F6F9;
+  --text-secondary: #B4BECA;
+  --text-muted: #8E9BAA;
+
+  /* Single sharp lithography amber optical accent */
+  --accent: #F5A623;
+  --accent-hot: #FFD480;
+  --accent-soft: rgba(245, 166, 35, 0.12);
+  --accent-glow: rgba(245, 166, 35, 0.42);
+  --on-accent: #050709;
+
+  /* Secondary ground-truth overlay only (always paired with dashed stroke + GT tag) */
+  --gt-cyan: #38BDF8;
+  --gt-cyan-soft: rgba(56, 189, 248, 0.13);
+
+  --status-ok: #34D399;
+  --status-danger: #F87171;
+
+  --font-sans: 'Schibsted Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --nav-h: 56px;
+  --max-w: 1400px;
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
