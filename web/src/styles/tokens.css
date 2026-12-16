@@ -30,7 +30,7 @@
   --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  --nav-h: 72px;
+  --nav-h: 78px;
   --max-w: 1380px;
   --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }

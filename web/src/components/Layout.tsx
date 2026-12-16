@@ -1,20 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Menu, X, ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { REPO_URL } from '../lib/team';
 
 const NAV_ITEMS = [
-  { to: '/', label: 'Home', end: true },
-  { to: '/demo', label: 'Demo', end: false },
-  { to: '/how-it-works', label: 'How it works', end: false },
-  { to: '/results', label: 'Results', end: false },
-  { to: '/team', label: 'Team', end: false },
+  { to: '/', label: 'Home', idx: '01', end: true },
+  { to: '/demo', label: 'Demo', idx: '02', end: false },
+  { to: '/how-it-works', label: 'How it works', idx: '03', end: false },
+  { to: '/results', label: 'Results', idx: '04', end: false },
+  { to: '/team', label: 'Team', idx: '05', end: false },
 ];
 
 export function Layout() {
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const mainRef = useRef<HTMLElement | null>(null);
   const prevPathRef = useRef(location.pathname);
 
@@ -28,6 +29,13 @@ export function Layout() {
   }, [location.pathname]);
 
   useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 32);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => {
     if (!menuOpen) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setMenuOpen(false);
@@ -36,102 +44,142 @@ export function Layout() {
     return () => window.removeEventListener('keydown', onKey);
   }, [menuOpen]);
 
+  const activeItem =
+    NAV_ITEMS.find((item) =>
+      item.end ? location.pathname === item.to : location.pathname.startsWith(item.to),
+    ) || NAV_ITEMS[0];
+
   return (
     <div style={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column' }}>
       <a href="#main-content" className="skip-link">
         Skip to main content
       </a>
 
-      <header className="topbar">
-        <div className="wrap topbar-inner">
-          <Link to="/" className="brand" aria-label="SolarScan home">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <rect x="2" y="2" width="20" height="20" rx="3" stroke="#8494A9" strokeWidth="1.5" />
-              <line x1="2" y1="8.5" x2="22" y2="8.5" stroke="#2D394A" strokeWidth="1.2" />
-              <line x1="2" y1="15.5" x2="22" y2="15.5" stroke="#2D394A" strokeWidth="1.2" />
-              <rect x="8.5" y="9.5" width="7" height="5" stroke="#F5A623" strokeWidth="1.8" />
-            </svg>
-            <span>SolarScan</span>
-          </Link>
+      <header className={`topbar${scrolled ? ' is-scrolled' : ''}`}>
+        <div className="wrap">
+          <div className="nav-rail">
+            <span className="nav-rail-prism" aria-hidden="true" />
 
-          <nav className="nav-capsule" aria-label="Primary navigation">
-            {NAV_ITEMS.map((item) => {
-              const isActive = item.end
-                ? location.pathname === item.to
-                : location.pathname.startsWith(item.to);
-              return (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  end={item.end}
-                  className={`nav-pill${isActive ? ' active' : ''}`}
-                >
-                  {isActive && (
-                    <motion.span
-                      layoutId="nav-pill-active"
-                      className="nav-pill-bg"
-                      transition={{ type: 'spring', stiffness: 460, damping: 38 }}
-                    />
-                  )}
-                  <span>{item.label}</span>
-                </NavLink>
-              );
-            })}
-          </nav>
+            {/* Left Optical Reticle Wordmark */}
+            <Link to="/" className="nav-brand" aria-label="SolarScan home">
+              <span className="nav-reticle" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                  <path d="M3 8V4.5C3 3.67 3.67 3 4.5 3H8" stroke="#38BDF8" strokeWidth="1.6" strokeLinecap="round" />
+                  <path d="M16 3H19.5C20.33 3 21 3.67 21 4.5V8" stroke="#38BDF8" strokeWidth="1.6" strokeLinecap="round" />
+                  <path d="M3 16V19.5C3 20.33 3.67 21 4.5 21H8" stroke="#38BDF8" strokeWidth="1.6" strokeLinecap="round" />
+                  <path d="M16 21H19.5C20.33 21 21 20.33 21 19.5V16" stroke="#38BDF8" strokeWidth="1.6" strokeLinecap="round" />
+                  <rect x="7.5" y="8.5" width="9" height="7" rx="1" stroke="#F5A623" strokeWidth="1.6" />
+                  <circle cx="12" cy="12" r="1.4" fill="#FFD480" />
+                </svg>
+              </span>
+              <span className="nav-brand-text">SolarScan</span>
+            </Link>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <a
-              href={REPO_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="nav-ext nav-ext-desktop"
-            >
-              GitHub
-              <ArrowUpRight size={14} aria-hidden="true" />
-            </a>
+            <span className="nav-divider nav-desktop-only" aria-hidden="true" />
 
-            <button
-              type="button"
-              className="menu-toggle"
-              aria-label={menuOpen ? 'Close menu' : 'Open menu'}
-              aria-expanded={menuOpen}
-              aria-controls="mobile-nav"
-              onClick={() => setMenuOpen((v) => !v)}
-            >
-              {menuOpen ? <X size={19} aria-hidden="true" /> : <Menu size={19} aria-hidden="true" />}
-            </button>
-          </div>
-        </div>
-
-        <AnimatePresence>
-          {menuOpen && (
-            <motion.div
-              id="mobile-nav"
-              className="mobile-menu"
-              initial={{ opacity: 0, y: -6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.16 }}
-            >
-              <nav aria-label="Mobile navigation">
-                {NAV_ITEMS.map((item) => (
+            {/* Center Precision Optical Lens Selector */}
+            <nav className="nav-links" aria-label="Primary navigation">
+              {NAV_ITEMS.map((item) => {
+                const isActive = item.end
+                  ? location.pathname === item.to
+                  : location.pathname.startsWith(item.to);
+                return (
                   <NavLink
                     key={item.to}
                     to={item.to}
                     end={item.end}
-                    className={({ isActive }) => (isActive ? 'active' : '')}
+                    className={`nav-link-item${isActive ? ' active' : ''}`}
                   >
-                    <span>{item.label}</span>
+                    {isActive && (
+                      <motion.span
+                        layoutId="nav-lens-glow"
+                        className="nav-lens-bg"
+                        transition={{ type: 'spring', stiffness: 420, damping: 36 }}
+                      >
+                        <span className="nav-lens-filament" aria-hidden="true" />
+                      </motion.span>
+                    )}
+                    <span className="nav-link-idx mono" aria-hidden="true">
+                      {item.idx}
+                    </span>
+                    <span className="nav-link-label">{item.label}</span>
                   </NavLink>
-                ))}
-                <a href={REPO_URL} target="_blank" rel="noreferrer">
-                  <span>GitHub repository</span>
-                  <ArrowUpRight size={15} aria-hidden="true" />
-                </a>
-              </nav>
-            </motion.div>
-          )}
-        </AnimatePresence>
+                );
+              })}
+            </nav>
+
+            {/* Mobile Active Route Readout */}
+            <span className="nav-mobile-status mono" aria-hidden="true">
+              <span style={{ color: 'var(--cyan)' }}>{activeItem.idx}</span>
+              <span>{activeItem.label}</span>
+            </span>
+
+            <span className="nav-divider nav-desktop-only" aria-hidden="true" />
+
+            {/* Right Actions */}
+            <div className="nav-right">
+              <a
+                href={REPO_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="nav-gh nav-desktop-only"
+              >
+                <span className="nav-live-dot" aria-hidden="true" />
+                <span>GitHub</span>
+                <ArrowUpRight size={13} aria-hidden="true" />
+              </a>
+
+              <button
+                type="button"
+                className={`menu-toggle${menuOpen ? ' open' : ''}`}
+                aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+                aria-expanded={menuOpen}
+                aria-controls="mobile-nav"
+                onClick={() => setMenuOpen((v) => !v)}
+              >
+                <span className="menu-line top" aria-hidden="true" />
+                <span className="menu-line bottom" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+
+          <AnimatePresence>
+            {menuOpen && (
+              <motion.div
+                id="mobile-nav"
+                className="mobile-menu"
+                initial={{ opacity: 0, y: -10, scale: 0.985 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -8, scale: 0.985 }}
+                transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+              >
+                <nav aria-label="Mobile navigation">
+                  {NAV_ITEMS.map((item) => (
+                    <NavLink
+                      key={item.to}
+                      to={item.to}
+                      end={item.end}
+                      className={({ isActive }) => (isActive ? 'active' : '')}
+                    >
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 12 }}>
+                        <span className="mono mobile-idx">{item.idx}</span>
+                        <span>{item.label}</span>
+                      </span>
+                      <span className="mobile-beam" aria-hidden="true" />
+                    </NavLink>
+                  ))}
+                  <a href={REPO_URL} target="_blank" rel="noreferrer" className="mobile-gh">
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 12 }}>
+                      <span className="mono mobile-idx">GH</span>
+                      <span>GitHub repository</span>
+                    </span>
+                    <ArrowUpRight size={15} aria-hidden="true" />
+                  </a>
+                </nav>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
       </header>
 
       <main
