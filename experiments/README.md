@@ -143,6 +143,81 @@ Reading:
 - F1 stays far below 0.1: precision (0.007) is the bottleneck, not recall. This is what the
   morphology study and Ablation 4 target next.
 
+## Tuning Pipelines A, B, C (16–17 Dec 2026, Phase 4)
+
+`python -m src.tune` changes one factor at a time from `configs/pipeline_<x>.yaml` on a
+seeded sample of 600 dev images (seed 0), keeps the best value and moves on. Rule, fixed
+before running: highest box-union IoU; within 0.005 IoU, highest F1 @ 0.3, then lowest count
+error. `min_area` kept improving at the edge of its range, so it was extended (`--extend`)
+up to 51,200 px (5 % of a 1024² cell). Every candidate is in `experiment_log.csv` (stage
+`tuning`); the search log is the header of each file in `configs/tuned/`.
+
+### The whole-cell failure and the cell mask
+
+The first tuning round "won" with a degenerate Pipeline A: Otsu on a dark-objects mask
+also marks the black frame around the cell, the frame joins every dark region into one
+component, and the pipeline returned the whole image (0, 0, 1023, 1023) on every image.
+Because 31 % of dev images have a ground-truth box covering ≥ 60 % of the cell, that box
+scores a box-union IoU of 0.27, the same as the baselines. Those runs are kept in the log
+with run IDs ending `-preroi` and the note `SUPERSEDED`; they are not results.
+
+The fix is a cell mask (`segmentation: {roi: cell, roi_margin: <px>}`,
+`src.segmentation.cell_roi`): rows and columns where at least 20 % of pixels are above
+Otsu span the cell, and the rectangle is shrunk by `roi_margin` (scaled with image width).
+Every pipeline now uses it, and the tuning was redone with the margin as the first factor.
+
+| Pipeline | Changed from the starting config |
+|---|---|
+| A | cell mask, margin 40; Gaussian 5 → 7; opening square 3 → disk 7; min_area 20 → 51,200 |
+| B | cell mask, margin 20; median 3 → 7; adaptive C 5 → 10, block 51 → 201; opening 3 → 7; min_area 20 → 51,200 |
+| C | cell mask, margin 20; flatten ksize 101 → 201; adaptive block 51 → 201; closing 5 → 7; min_area 30 → 51,200 |
+
+Tuned configs on the 600-image sample (selection) and Pipeline A on the **full dev set**
+(3,150 images, `python -m src.tune --confirm --pipelines a`):
+
+| Pipeline | Images | Box-union IoU (mean ± std) | F1 @ 0.3 | Precision | Recall | F1 @ 0.5 | Count error | Time / image |
+|---|---|---|---|---|---|---|---|---|
+| Baseline 2 | 3,150 | 0.273 ± 0.370 | 0.008 | 0.004 | 0.215 | 0.007 | 93.0 | 0.03 s |
+| Pipeline A tuned | 600 | 0.188 ± 0.369 | 0.208 | 0.785 | 0.120 | 0.204 | 1.4 | 0.11 s |
+| Pipeline B tuned | 600 | 0.180 ± 0.366 | 0.204 | 0.826 | 0.117 | 0.190 | 1.4 | 0.73 s |
+| Pipeline C tuned | 600 | 0.186 ± 0.341 | 0.121 | 0.122 | 0.120 | 0.110 | 1.0 | 0.81 s |
+| **Pipeline A tuned** | **3,150** | **0.194** ± 0.372 | **0.209** | **0.810** | 0.120 | **0.204** | 1.5 | 0.12 s |
+
+Reading:
+
+- **Final pipeline: `configs/tuned/pipeline_a.yaml`.** By the rule, A has the highest IoU
+  on the sample; C is within 0.005 but A's F1 is much higher (0.208 vs 0.121). The full-dev
+  numbers match the sample, so the sample did not mislead the selection. A is also 6–7×
+  faster than B and C. (The full-dev confirmation of B and C was cut by two workspace
+  restarts; with A selected on the sample, it is not needed for the decision.)
+- **Lower IoU than the baselines, but a real detector.** The baselines' 0.273 comes from
+  covering the whole cell. Tuned A reports few boxes and 81 % of them are correct at IoU 0.3
+  (the baselines: under 1 %); the count error falls from 93 to 1.5 per image.
+- **What A finds:** large dark regions, mainly black cores and large dark cracked areas.
+  With a 51,200 px minimum area (a 226 × 226 px square on a 1024² cell) small dark regions
+  are never reported, such as finger interruptions, thin cracks and star cracks, which is
+  why recall is 0.12. `report/figures/qualitative_final.png` shows both cases. The report
+  states this limit.
+- Times are with two runs in parallel on 2 CPU cores.
+
+## Final test run (17 Dec 2026, Phase 5)
+
+`configs/tuned/pipeline_a.yaml` on the 1,000 locked test images, run once with
+`python -m src.main_experiment --split test --final` (stage `final-test`; the tool skips
+runs already logged, so the run interrupted by a workspace restart resumed without
+repeating any image set):
+
+| Condition | Box-union IoU | Precision @ 0.3 | Recall @ 0.3 | F1 @ 0.3 | Count error |
+|---|---|---|---|---|---|
+| Clean | 0.174 | 0.865 | 0.104 | 0.185 | 1.57 |
+| Gaussian σ = 5 (3 seeds) | 0.181 | | | 0.194 | 1.57 |
+| Gaussian σ = 15 (3 seeds) | 0.189 | | | 0.202 | 1.56 |
+| Gaussian σ = 30 (3 seeds) | 0.192 | | | 0.204 | 1.55 |
+
+Spread across seeds is below 0.001. Test F1 (0.185) is close to dev (0.209), so the tuning
+did not overfit the dev sample. Noise does not hurt the pipeline; scores rise slightly with
+σ, likely because noise breaks thin dark texture into pieces the area filter removes.
+`python -m src.report_numbers` writes these numbers into `report/results_numbers.tex`.
 ## Enhancement, kernel-size and flattening studies (Yousef, 17 Dec 2026, Phase 4)
 
 All on the full dev split (3,150 images) with the **reference** Pipeline A

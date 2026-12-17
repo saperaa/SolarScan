@@ -8,6 +8,8 @@ enhancement:
 segmentation:
   method: otsu          # global | otsu
   dark_objects: true
+  roi: cell                     # only inside the cell, never the dark frame
+  roi_margin: 20
 morphology:
   - {op: opening, shape: square, size: 3}
 measurement:

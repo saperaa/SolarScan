@@ -50,9 +50,9 @@
 <!-- s3 -->
 <g id="node4" class="node">
 <title>s3</title>
-<path fill="#fce8d2" stroke="#555555" d="M257.5,-357C257.5,-357 51.5,-357 51.5,-357 45.5,-357 39.5,-351 39.5,-345 39.5,-345 39.5,-333 39.5,-333 39.5,-327 45.5,-321 51.5,-321 51.5,-321 257.5,-321 257.5,-321 263.5,-321 269.5,-327 269.5,-333 269.5,-333 269.5,-345 269.5,-345 269.5,-351 263.5,-357 257.5,-357"/>
+<path fill="#fce8d2" stroke="#555555" d="M286,-357C286,-357 23,-357 23,-357 17,-357 11,-351 11,-345 11,-345 11,-333 11,-333 11,-327 17,-321 23,-321 23,-321 286,-321 286,-321 292,-321 298,-327 298,-333 298,-333 298,-345 298,-345 298,-351 292,-357 286,-357"/>
 <text text-anchor="start" x="111" y="-341.7" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="11.00">Segmentation</text>
-<text text-anchor="start" x="80.5" y="-331.5" font-family="Helvetica,sans-Serif" font-size="10.00">adaptive(block_size=51, c=5)</text>
+<text text-anchor="start" x="19" y="-331.5" font-family="Helvetica,sans-Serif" font-size="10.00">adaptive(block_size=51, c=5, roi=cell, roi_margin=20)</text>
 </g>
 <!-- s2&#45;&gt;s3 -->
 <g id="edge3" class="edge">
