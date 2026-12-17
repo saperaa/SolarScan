@@ -218,6 +218,21 @@ Spread across seeds is below 0.001. Test F1 (0.185) is close to dev (0.209), so 
 did not overfit the dev sample. Noise does not hurt the pipeline; scores rise slightly with
 σ, likely because noise breaks thin dark texture into pieces the area filter removes.
 `python -m src.report_numbers` writes these numbers into `report/results_numbers.tex`.
+
+Same experiment on the **dev split** (stage `main-dev`, 3,150 images, 3 seeds per level):
+
+| Condition | Box-union IoU | Precision @ 0.3 | Recall @ 0.3 | F1 @ 0.3 | Count error |
+|---|---|---|---|---|---|
+| Clean | 0.194 | 0.810 | 0.120 | 0.209 | 1.45 |
+| Gaussian σ = 5 | 0.233 | 0.845 | 0.145 | 0.247 | 1.41 |
+| Gaussian σ = 15 | 0.234 | 0.853 | 0.145 | 0.248 | 1.42 |
+| Gaussian σ = 30 | 0.235 | 0.851 | 0.146 | 0.249 | 1.42 |
+
+Both splits move the same way: any noise raises precision and recall slightly, and most of
+the change already happens at σ = 5. The jump is larger on dev (+0.04 F1) than on test
+(+0.01). We did not investigate the cause; the size of the step at σ = 5 suggests the
+noise changes how the cell mask or the Otsu threshold behave on some images rather than
+the defects themselves.
 ## Enhancement, kernel-size and flattening studies (Yousef, 17 Dec 2026, Phase 4)
 
 All on the full dev split (3,150 images) with the **reference** Pipeline A

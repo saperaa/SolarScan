@@ -183,10 +183,11 @@ A untuned & 0.273 & 0.007 & 0.214 & 0.013 & 51.7\\
 
 \subsection{Robustness to noise}
 \NoiseText{} The spread across seeds is below 0.001 for every metric. Noise does not
-hurt the final pipeline; its scores even rise slightly with $\sigma$. We did not
-investigate the cause; a likely one is that noise breaks thin dark texture into small
-pieces that the area filter then removes, which also means the pipeline relies on large
-regions only.
+hurt the final pipeline: on both splits any noise raises precision and recall slightly,
+and most of the change already happens at $\sigma=5$ (larger on dev than on test). We did
+not investigate the cause; the step at the smallest $\sigma$ suggests noise changes how
+the cell mask or the Otsu threshold behave on some images rather than the defects
+themselves.
 
 \subsection{Ablations}
 \todo{One sentence and the numbers per ablation, from the owners' logged runs:
