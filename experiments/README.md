@@ -142,3 +142,36 @@ Reading:
   busbar removal or a local threshold (Pipelines B and C, Ablation 2).
 - F1 stays far below 0.1: precision (0.007) is the bottleneck, not recall. This is what the
   morphology study and Ablation 4 target next.
+
+## Enhancement, kernel-size and flattening studies (Yousef, 17 Dec 2026, Phase 4)
+
+All on the full dev split (3,150 images) with the **reference** Pipeline A
+(`configs/pipeline_a.yaml`, before tuning and the cell mask), changing one stage only.
+On this reference pipeline every image gets a whole-image box, so box-union IoU is
+≈ 0.273 for every variant and does not separate them; recall, F1 @ 0.3 and count error do.
+Files: `experiments/final_enhancement_comparison/`, `final_kernel_size_study/`,
+`final_ablation_study/`; enhancement rows are in `experiment_log.csv` (stage `enhancement`).
+
+| Enhancement (replaces contrast stretch) | Recall @ 0.3 | F1 @ 0.3 | Count error |
+|---|---|---|---|
+| Contrast stretch (reference) | 0.214 | 0.013 | 51.7 |
+| Gamma | 0.212 | **0.016** | **41.8** |
+| Histogram equalization | 0.355 | 0.011 | 104.0 |
+| CLAHE | 0.483 | 0.015 | 110.0 |
+| Background flattening | **0.717** | 0.011 | 216.4 |
+
+| Smoothing kernel | Recall @ 0.3 | F1 @ 0.3 | Count error |
+|---|---|---|---|
+| Mean 3 / 5 / 7 | 0.214 / 0.214 / 0.217 | 0.013 / 0.016 / **0.023** | 53.7 / 42.4 / **29.0** |
+| Gaussian 3 / 5 / 7 | 0.215 / 0.214 / 0.214 | 0.013 / 0.013 / 0.013 | 55.0 / 51.7 / 51.1 |
+
+Flattening ablation (flatten ksize 31, otherwise the reference pipeline): recall @ 0.3
+rises from 0.214 to **0.721**, but false positives rise from 167k to 974k and count error
+from 51.7 to 308.8. Box-union IoU changes by +0.001, which is noise.
+
+Reading: local-contrast methods (CLAHE, flattening) expose most defects but also all the
+cell texture, so on their own they lower precision; the stronger mean smoothing removes
+texture and is the only change that raises F1. This is why the tuned pipelines keep a
+global enhancement, smooth harder (Gaussian 7) and remove small regions with a large
+`min_area`. Scripts for the kernel-size and flattening runs are still to be added by
+Yousef; the enhancement study is reproducible with `python -m src.enhancement_study`.
