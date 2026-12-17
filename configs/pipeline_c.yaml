@@ -10,6 +10,8 @@ segmentation:
   method: adaptive
   block_size: 51
   c: 5
+  roi: cell                     # only inside the cell, never the dark frame
+  roi_margin: 20
 morphology:
   - {op: closing, shape: disk, size: 5}   # reconnect broken cracks
   - {op: fill_holes}

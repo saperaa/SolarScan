@@ -10,8 +10,9 @@ Development split (allowed any time):
         --image-dir <trainval JPEGImages> --annotation-dir <trainval Annotations> \\
         --author <github-username> --workers 2
 
-Test split: the single final run. It needs ``--split test --final`` and refuses to run
-if the log already holds a test row for the same pipeline, so the test set is used once.
+Test split: the single final run. It needs ``--split test --final``. Runs already in the
+log for the stage are skipped, so an interrupted run resumes and each test run happens once;
+a complete test run is refused.
 """
 
 import argparse
@@ -78,6 +79,20 @@ def has_final_test_run(log_path: str | Path, pipeline: str) -> bool:
                    for row in csv.DictReader(fh))
 
 
+def run_suffix(name: str, split: str, level: float, seed: int) -> str:
+    """Run ID without its date, so an interrupted experiment can be resumed."""
+    return f"{name}-{split}-sigma{level:g}-seed{seed}"
+
+
+def logged_runs(log_path: str | Path, stage: str) -> set[str]:
+    """Run IDs (without date) already in the log for ``stage``."""
+    path = Path(log_path)
+    if not path.exists():
+        return set()
+    with path.open(newline="", encoding="utf-8") as fh:
+        return {row["run_id"][11:] for row in csv.DictReader(fh) if row["stage"] == stage}
+
+
 def aggregate(results: list[tuple]) -> list[dict]:
     """Mean ± std across seeds per noise level for the three headline metrics."""
     table = []
@@ -116,26 +131,36 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.split == "test":
         if not args.final:
             parser.error("the test split needs --final: it is run exactly once")
-        if has_final_test_run(args.log, name):
-            parser.error(f"{name} already has a test-set run in {args.log}")
         stage = "final-test"
     ids = read_ids_file(SPLITS[args.split])
 
-    jobs = jobs_for(args.image_dir, args.annotation_dir, config, ids)
-    with ProcessPoolExecutor(max_workers=max(args.workers, 1)) as pool:
-        results = list(pool.map(_evaluate, jobs))
-
+    # Each (level, seed) run is done once: runs already logged for this stage are skipped,
+    # so an interrupted run can be finished without evaluating any image set twice.
+    done = logged_runs(args.log, stage)
+    jobs = [job for job in jobs_for(args.image_dir, args.annotation_dir, config, ids)
+            if run_suffix(name, args.split, job[4], job[5]) not in done]
+    if not jobs:
+        if args.split == "test":
+            parser.error(f"{name} already has a complete test-set run in {args.log}")
+        print("every run is already logged")
+        return 0
     date = dt.date.today().isoformat()
-    for level, seed, summary, elapsed in results:
-        run_config = dict(config, seed=seed)
-        run_id = f"{date}-{name}-{args.split}-sigma{level:g}-seed{seed}"
-        rows = summary_rows(summary, run_config, run_id=run_id, author=args.author,
-                            date=date, time_s=elapsed)
-        for row in rows:
-            row["stage"] = stage
-            row["notes"] = (f"{args.split} split, {summary.image_count} images; "
-                            f"{NOISE_KIND} noise sigma={level:g}, seed {seed}")
-        append_log(args.log, rows)  # test values sit in metric_value_dev; stage says so
+    results = []
+    # Log each run as soon as it finishes, so an interruption keeps the finished runs.
+    with ProcessPoolExecutor(max_workers=max(args.workers, 1)) as pool:
+        for level, seed, summary, elapsed in pool.map(_evaluate, jobs):
+            results.append((level, seed, summary, elapsed))
+            run_config = dict(config, seed=seed)
+            run_id = f"{date}-{run_suffix(name, args.split, level, seed)}"
+            rows = summary_rows(summary, run_config, run_id=run_id, author=args.author,
+                                date=date, time_s=elapsed)
+            for row in rows:
+                row["stage"] = stage
+                row["notes"] = (f"{args.split} split, {summary.image_count} images; "
+                                f"{NOISE_KIND} noise sigma={level:g}, seed {seed}")
+            append_log(args.log, rows)  # test values sit in metric_value_dev; stage says so
+            print(f"  done sigma {level:g} seed {seed}: IoU {summary.mean_iou:.4f}, "
+                  f"F1 {summary.detection_at_0_3['f1']:.4f} ({elapsed:.0f} s)", flush=True)
 
     print(f"{name} on {args.split} ({len(ids)} images), mean ± std across seeds:")
     for entry in aggregate(results):

@@ -3,8 +3,8 @@
 import numpy as np
 import pytest
 
-from src.main_experiment import (NOISE_LEVELS, SEEDS, jobs_for, main, noisy_runner,
-                                 has_final_test_run)
+from src.main_experiment import (NOISE_LEVELS, SEEDS, has_final_test_run, jobs_for,
+                                 logged_runs, main, noisy_runner, run_suffix)
 from src.run_baselines import LOG_COLUMNS, append_log
 
 CONFIG = {"name": "tiny", "segmentation": {"method": "otsu", "dark_objects": True}}
@@ -54,11 +54,29 @@ def test_test_split_needs_final_flag(tmp_path):
               "--annotation-dir", str(tmp_path), "--author", "me", "--split", "test"])
 
 
-def test_test_split_refuses_a_second_run(tmp_path):
+def _log_runs(log, pipeline, split, pairs):
+    rows = []
+    for level, seed in pairs:
+        row = dict.fromkeys(LOG_COLUMNS, "x")
+        row.update(pipeline=pipeline, stage="final-test",
+                   run_id="2026-12-17-" + run_suffix(pipeline, split, level, seed))
+        rows.append(row)
+    append_log(log, rows)
+
+
+def test_logged_runs_strips_the_date(tmp_path):
     log = tmp_path / "log.csv"
-    row = dict.fromkeys(LOG_COLUMNS, "x")
-    row.update(pipeline="pipeline_a", stage="final-test")
-    append_log(log, [row])
+    _log_runs(log, "tiny", "test", [(0.0, 0), (5.0, 1)])
+
+    assert logged_runs(log, "final-test") == {"tiny-test-sigma0-seed0",
+                                              "tiny-test-sigma5-seed1"}
+    assert logged_runs(log, "main-dev") == set()
+
+
+def test_test_split_refuses_a_second_complete_run(tmp_path):
+    log = tmp_path / "log.csv"
+    pairs = [(job[4], job[5]) for job in jobs_for("i", "a", CONFIG, ["x"])]
+    _log_runs(log, "pipeline_a", "test", pairs)
 
     with pytest.raises(SystemExit):
         main(["--config", "configs/pipeline_a.yaml", "--image-dir", str(tmp_path),

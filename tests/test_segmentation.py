@@ -253,3 +253,19 @@ def test_busbar_mask_covers_busbars_but_not_the_crack():
 
 def test_busbar_mask_empty_on_a_clean_cell():
     assert not busbar_mask(np.full((100, 100), 190, dtype=np.uint8)).any()
+
+
+def test_cell_roi_excludes_dark_frame_and_applies_margin():
+    from src.segmentation import cell_roi
+    image = np.zeros((100, 120), dtype=np.uint8)
+    image[10:90, 20:100] = 200
+    image[40:60, 50:70] = 10   # dark defect inside the cell stays inside the mask
+    roi = cell_roi(image)
+    assert roi[10:90, 20:100].all() and roi.sum() == 80 * 80
+    shrunk = cell_roi(image, margin=5)
+    assert shrunk.sum() == 70 * 70 and shrunk[15, 25] and not shrunk[14, 25]
+
+
+def test_cell_roi_is_empty_for_a_flat_image():
+    from src.segmentation import cell_roi
+    assert not cell_roi(np.zeros((32, 32), dtype=np.uint8)).any()

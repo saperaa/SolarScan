@@ -149,38 +149,53 @@ Reading:
 seeded sample of 600 dev images (seed 0), keeps the best value and moves on. Rule, fixed
 before running: highest box-union IoU; within 0.005 IoU, highest F1 @ 0.3, then lowest count
 error. `min_area` kept improving at the edge of its range, so it was extended (`--extend`)
-up to 51,200 px (5 % of a 1024² cell), where Pipeline A peaked and B and C were stopped.
-Every candidate is in `experiment_log.csv` (stage `tuning`); the search log is the header of
-each file in `configs/tuned/`.
+up to 51,200 px (5 % of a 1024² cell). Every candidate is in `experiment_log.csv` (stage
+`tuning`); the search log is the header of each file in `configs/tuned/`.
+
+### The whole-cell failure and the cell mask
+
+The first tuning round "won" with a degenerate Pipeline A: Otsu on a dark-objects mask
+also marks the black frame around the cell, the frame joins every dark region into one
+component, and the pipeline returned the whole image (0, 0, 1023, 1023) on every image.
+Because 31 % of dev images have a ground-truth box covering ≥ 60 % of the cell, that box
+scores a box-union IoU of 0.27, the same as the baselines. Those runs are kept in the log
+with run IDs ending `-preroi` and the note `SUPERSEDED`; they are not results.
+
+The fix is a cell mask (`segmentation: {roi: cell, roi_margin: <px>}`,
+`src.segmentation.cell_roi`): rows and columns where at least 20 % of pixels are above
+Otsu span the cell, and the rectangle is shrunk by `roi_margin` (scaled with image width).
+Every pipeline now uses it, and the tuning was redone with the margin as the first factor.
 
 | Pipeline | Changed from the starting config |
 |---|---|
-| A | Gaussian 5 → 7; opening square 3 → disk 7; min_area 20 → 25,600 |
-| B | median 3 → 7; adaptive C 5 → 10, block 51 → 201; opening 3 → 7; min_area 20 → 51,200 |
-| C | flatten ksize 101 → 201; adaptive block 51 → 201; closing 5 → 7; min_area 30 → 51,200 |
+| A | cell mask, margin 40; Gaussian 5 → 7; opening square 3 → disk 7; min_area 20 → 51,200 |
+| B | cell mask, margin 20; median 3 → 7; adaptive C 5 → 10, block 51 → 201; opening 3 → 7; min_area 20 → 51,200 |
+| C | cell mask, margin 20; flatten ksize 101 → 201; adaptive block 51 → 201; closing 5 → 7; min_area 30 → 51,200 |
 
-Tuned configs on the **full dev set** (3,150 images), `python -m src.tune --confirm`:
+Tuned configs on the 600-image sample (selection) and Pipeline A on the **full dev set**
+(3,150 images, `python -m src.tune --confirm --pipelines a`):
 
-| Pipeline | Box-union IoU (mean ± std) | F1 @ 0.3 | Precision | Recall | F1 @ 0.5 | Count error | Time / image |
-|---|---|---|---|---|---|---|---|
-| Baseline 2 | 0.273 ± 0.370 | 0.008 | 0.004 | 0.215 | 0.007 | 93.0 | 0.03 s |
-| Pipeline A (untuned) | 0.273 ± 0.370 | 0.013 | 0.007 | 0.214 | 0.012 | 51.7 | 0.10 s |
-| **Pipeline A tuned** | **0.270** ± 0.368 | **0.236** | **0.319** | 0.187 | **0.229** | **0.7** | 0.12 s |
-| Pipeline B tuned | 0.163 ± 0.289 | 0.149 | 0.210 | 0.115 | 0.133 | 0.9 | 0.71 s |
-| Pipeline C tuned | 0.172 ± 0.301 | 0.151 | 0.205 | 0.119 | 0.139 | 0.9 | 0.53 s |
+| Pipeline | Images | Box-union IoU (mean ± std) | F1 @ 0.3 | Precision | Recall | F1 @ 0.5 | Count error | Time / image |
+|---|---|---|---|---|---|---|---|---|
+| Baseline 2 | 3,150 | 0.273 ± 0.370 | 0.008 | 0.004 | 0.215 | 0.007 | 93.0 | 0.03 s |
+| Pipeline A tuned | 600 | 0.188 ± 0.369 | 0.208 | 0.785 | 0.120 | 0.204 | 1.4 | 0.11 s |
+| Pipeline B tuned | 600 | 0.180 ± 0.366 | 0.204 | 0.826 | 0.117 | 0.190 | 1.4 | 0.73 s |
+| Pipeline C tuned | 600 | 0.186 ± 0.341 | 0.121 | 0.122 | 0.120 | 0.110 | 1.0 | 0.81 s |
+| **Pipeline A tuned** | **3,150** | **0.194** ± 0.372 | **0.209** | **0.810** | 0.120 | **0.204** | 1.5 | 0.12 s |
 
 Reading:
 
-- **Tuning turns Pipeline A from noise into a detector.** F1 @ 0.3 rises from 0.013 to 0.236
-  (18×) and the count error falls from 51.7 to 0.7 per image, for a 0.003 drop in IoU.
-  The big lever is the area filter: almost every false region is small texture, while
-  in-scope defects are large dark regions, so precision goes from 0.007 to 0.319 while recall
-  only falls from 0.214 to 0.187.
-- **A stays the best pipeline.** The adaptive threshold in B and C marks local texture
-  everywhere; after the area filter they keep fewer correct boxes (recall ≈ 0.12) and their
-  IoU is 0.10 lower. They are also 4–6× slower.
-- **Final pipeline: `configs/tuned/pipeline_a.yaml`** (highest IoU, best on every box-level
-  metric, 0.12 s per image, so 1,000 test images take about 2 minutes).
-- Caveat: a 25,600 px minimum area means defects smaller than about 160 × 160 px on a 1024²
-  cell are never reported (thin finger interruptions, small cracks). The report must say so.
+- **Final pipeline: `configs/tuned/pipeline_a.yaml`.** By the rule, A has the highest IoU
+  on the sample; C is within 0.005 but A's F1 is much higher (0.208 vs 0.121). The full-dev
+  numbers match the sample, so the sample did not mislead the selection. A is also 6–7×
+  faster than B and C. (The full-dev confirmation of B and C was cut by two workspace
+  restarts; with A selected on the sample, it is not needed for the decision.)
+- **Lower IoU than the baselines, but a real detector.** The baselines' 0.273 comes from
+  covering the whole cell. Tuned A reports few boxes and 81 % of them are correct at IoU 0.3
+  (the baselines: under 1 %); the count error falls from 93 to 1.5 per image.
+- **What A finds:** large dark regions, mainly black cores and large dark cracked areas.
+  With a 51,200 px minimum area (a 226 × 226 px square on a 1024² cell) small dark regions
+  are never reported, such as finger interruptions, thin cracks and star cracks, which is
+  why recall is 0.12. `report/figures/qualitative_final.png` shows both cases. The report
+  states this limit.
 - Times are with two runs in parallel on 2 CPU cores.

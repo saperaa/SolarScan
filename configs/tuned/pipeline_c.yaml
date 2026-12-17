@@ -10,6 +10,9 @@
 #   min_area: | 800 -> IoU 0.1612, F1 0.0572, CE 3.9 | 1600 -> IoU 0.1612, F1 0.0768, CE 2.4 | 3200 -> IoU 0.1611, F1 0.0850, CE 1.9 | 6400 -> IoU 0.1610, F1 0.0927, CE 1.6 | => keep 6400 (was 800)
 #   min_area: | 6400 -> IoU 0.1610, F1 0.0927, CE 1.6 | 12800 -> IoU 0.1606, F1 0.1034, CE 1.2 | 25600 -> IoU 0.1608, F1 0.1096, CE 1.0 | 51200 -> IoU 0.1620, F1 0.1474, CE 0.8 | => keep 51200 (was 6400)
 #   pipeline_c tuned (sample): IoU 0.1620, F1 0.1474, CE 0.8
+#   (cell ROI added 17 Dec: without it the dark frame joined every region into one
+#   roi margin: | 20 -> IoU 0.1862, F1 0.1209, CE 1.0 | => keep 20 (was 20)
+#   pipeline_c tuned (sample): IoU 0.1862, F1 0.1209, CE 1.0
 name: pipeline_c_tuned
 seed: 0
 reference_width: 1024
@@ -17,7 +20,7 @@ enhancement:
 - {op: flatten_background, ksize: 201}
 frequency:
 - {op: notch, target: busbars}
-segmentation: {method: adaptive, block_size: 201, c: 5}
+segmentation: {method: adaptive, block_size: 201, c: 5, roi: cell, roi_margin: 20}
 morphology:
 - {op: closing, shape: disk, size: 7}
 - {op: fill_holes}

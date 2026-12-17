@@ -39,12 +39,14 @@ IOU_TIE = 0.005
 # indices; the value at that path is replaced. Every pixel value is for 1024-px cells.
 FACTORS = {
     "a": [
+        ("roi margin", ("segmentation", "roi_margin"), [10, 20, 40]),
         ("gaussian ksize", ("enhancement", 1, "ksize"), [3, 5, 7]),
         ("opening shape", ("morphology", 0, "shape"), ["square", "disk"]),
         ("opening size", ("morphology", 0, "size"), [3, 5, 7]),
         ("min_area", ("measurement", "min_area"), [20, 50, 100, 200]),
     ],
     "b": [
+        ("roi margin", ("segmentation", "roi_margin"), [10, 20, 40]),
         ("median size", ("restoration", 0, "size"), [3, 5, 7]),
         ("adaptive C", ("segmentation", "c"), [5, 10, 20, 40]),
         ("adaptive block", ("segmentation", "block_size"), [51, 101, 201]),
@@ -52,6 +54,7 @@ FACTORS = {
         ("min_area", ("measurement", "min_area"), [20, 50, 100, 200]),
     ],
     "c": [
+        ("roi margin", ("segmentation", "roi_margin"), [10, 20, 40]),
         ("flatten ksize", ("enhancement", 0, "ksize"), [51, 101, 201]),
         ("adaptive C", ("segmentation", "c"), [5, 10, 20, 40]),
         ("adaptive block", ("segmentation", "block_size"), [51, 101, 201]),

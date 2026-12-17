@@ -192,7 +192,9 @@ def _segment(image: np.ndarray, cfg: dict) -> np.ndarray:
     edge-based ``sobel`` / ``prewitt`` / ``roberts`` / ``lines`` (optional ``threshold``,
     otherwise Otsu on the rescaled strength) and ``log`` (``sigma``; the positive LoG
     response, which peaks on thin dark lines). With ``exclude_busbars: true`` the
-    busbar mask from ``segmentation.busbar_mask`` is removed from the result.
+    busbar mask from ``segmentation.busbar_mask`` is removed from the result. With
+    ``roi: cell`` the mask is limited to the cell (``segmentation.cell_roi``, shrunk by
+    ``roi_margin`` pixels), so the dark frame around the cell is never a candidate.
     """
     method = cfg.get("method")
     dark = cfg.get("dark_objects", True)
@@ -222,6 +224,8 @@ def _segment(image: np.ndarray, cfg: dict) -> np.ndarray:
         raise ValueError(f"unsupported segmentation method: {method!r}")
     if cfg.get("exclude_busbars"):
         mask = mask & ~segmentation.busbar_mask(image)
+    if cfg.get("roi") == "cell":
+        mask = mask & segmentation.cell_roi(image, float(cfg.get("roi_margin", 0)))
     return mask
 
 
@@ -306,7 +310,7 @@ def _apply_image_ops(image: np.ndarray, ops: list, table: dict, stage: str) -> n
 # image: a 512-px cell gets half the window size and a quarter of the minimum area of a
 # 1024-px cell, so both sizes in the dataset are treated alike.
 _ODD_LENGTH_KEYS = ("ksize", "size", "block_size")
-_LENGTH_KEYS = ("d0", "exclude", "sigma")
+_LENGTH_KEYS = ("d0", "exclude", "sigma", "roi_margin")
 
 
 def _odd(value: float, minimum: int) -> int:
@@ -322,8 +326,8 @@ def scale_config(config: dict, width: int) -> dict:
 
     Only configs that set ``reference_width`` are scaled (the baselines are not). Window
     sizes (``ksize``, ``size``, ``block_size``) stay odd and keep their minimum of 3 if
-    they started at 3 or more; ``d0``, ``exclude`` and ``sigma`` scale linearly;
-    ``min_area`` scales with the square of the factor.
+    they started at 3 or more; ``d0``, ``exclude``, ``sigma`` and ``roi_margin`` scale
+    linearly; ``min_area`` scales with the square of the factor.
     """
     out = copy.deepcopy(config)
     ref = config.get("reference_width")
