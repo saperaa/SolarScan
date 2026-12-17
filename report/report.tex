@@ -1,0 +1,239 @@
+\documentclass[10pt,twocolumn,a4paper]{article}
+% IEEE-style two-column layout (IEEEtran is not available offline; margins and fonts
+% follow the IEEE conference template).
+\usepackage[margin=0.75in,columnsep=0.25in]{geometry}
+\usepackage{mathptmx}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+\captionsetup{font=small,labelfont=bf}
+\newcommand{\todo}[1]{\par\noindent\colorbox{yellow!30}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\small\textbf{TO WRITE:} #1}}\par}
+\input{results_numbers}
+
+\title{\Large\bfseries SolarScan: Training-Free Localization of Defects in Solar-Cell
+Electroluminescence Images with Classical Image Processing}
+\author{Mohamed Alaa \and Abdelrahman Wanas \and Yousef Elhusseiny \and Omar Hany Elazab\\
+\small CSE281 Digital Image Processing, Alamein International University}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Electroluminescence (EL) imaging shows cracks, broken fingers and dark cores in solar
+cells as dark regions on a glowing cell. We localize these defects with classical
+digital image processing only: no training and no neural networks. Three configurable
+pipelines combine enhancement, restoration, frequency-domain busbar suppression,
+thresholding, morphology and connected-component measurement. Every core operator is
+implemented in NumPy and checked against OpenCV. All design choices are tuned one factor
+at a time on a 3,150-image development split of PVEL-AD, and a held-out sample of 1,000
+test images is evaluated exactly once. The final pipeline raises detection F1 at IoU 0.3
+from \BaseTwoFone{} (Otsu baseline) to \FinalDevFone{} on dev and reaches
+\FinalTestFone{} on the test set, while cutting the per-image count error from
+\BaseTwoCE{} to \FinalTestCE{}. We report an honest failure mode of the box-union IoU
+metric and the cell-region masking that fixes it.
+\end{abstract}
+
+\section{Introduction}
+A cracked or inactive region in one cell lowers the power of a whole photovoltaic
+module, so manufacturers and plant operators inspect EL images of every cell. Under
+forward bias, active silicon emits near-infrared light while defective regions stay dark.
+Deep detectors reach high accuracy on PVEL-AD~\cite{pvelad}, but they need thousands of
+labelled boxes, GPUs and retraining when the camera changes. We ask how far a
+transparent, training-free pipeline built only from the operators of a first image
+processing course can go.
+
+SolarScan takes one grayscale EL cell and returns the number of defect regions, a box for
+each and the defective area as a percentage of the cell. Our contributions are:
+(i) three modular pipelines driven by YAML configs, with every pixel parameter scaled to
+the image size; (ii) NumPy implementations of the core operators, each verified against a
+library and a hand-worked example; (iii) one-factor-at-a-time studies and tuning on a
+locked development split, with a single final test run; (iv) the finding that box-union
+IoU rewards a degenerate whole-cell box, and a cell-region mask that removes it.
+
+\section{Dataset and evaluation}
+\todo{Abdelrahman: PVEL-AD (36,543 NIR EL images, 12 classes); the 8 in-scope classes and
+why (dark signature, $\geq$50 boxes); dev split (3,150 seeded trainval IDs, SHA-256 in
+\texttt{data/README.md}); test split (1,000 of 19,150, seed 0, hash); the two image sizes
+(1024$^2$ and 512$^2$); 31\% of dev images have a defect box covering $\geq$60\% of the
+cell. Metrics from \texttt{docs/metrics.md}: box-union IoU and its edge cases, greedy
+P/R/F1 at IoU 0.3 and 0.5, count error. About 0.4 column.}
+
+\section{Method}
+\subsection{Pipeline design}
+All three pipelines share one data flow (Fig.~\ref{fig:pipeline}): a \texttt{uint8}
+image passes through optional enhancement, restoration and frequency stages that each
+return \texttt{uint8}; segmentation returns a \texttt{bool} candidate mask; morphology
+cleans it; 8-connected component labelling turns it into boxes, a count and an area
+percentage. Each stage reads its operators and parameters from a YAML config, and
+\texttt{pipeline.run} records the image after every stage and its run time. Because the
+dataset mixes 1024$^2$ and 512$^2$ cells, configs set a reference width of 1024 and every
+window size, cut-off and minimum area is rescaled to the actual image (window sizes stay
+odd; areas scale with the square of the factor).
+
+Pipeline A is the simplest (contrast stretch, Gaussian smoothing, Otsu threshold,
+opening). Pipeline B targets noisy images (gamma, median filter, adaptive mean
+threshold). Pipeline C adds background flattening, a frequency-domain busbar notch and a
+decision rule. A NumPy cell-region mask (Sec.~\ref{sec:roi}) limits every pipeline to the
+cell itself.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.78\linewidth]{figures/pipeline_a_tuned.png}
+\caption{Final pipeline (tuned Pipeline A), generated from its config. Arrows give the
+array type passed between stages. Diagrams of B and C are in \texttt{report/figures/}.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Enhancement}
+\todo{Yousef: what each method fixes in EL images (uneven brightness, low crack contrast):
+contrast stretching, gamma, histogram equalization (NumPy, hand-worked 3$\times$3),
+CLAHE, background flattening; 2-D convolution in NumPy (the vectorised form over kernel
+positions, equal to \texttt{cv2.filter2D}); Gaussian and mean smoothing. One figure from the
+enhancement study. About 0.5 column.}
+
+\subsection{Restoration and frequency domain}
+\todo{Omar: noise models; mean, median (NumPy), alpha-trimmed, contraharmonic filters; the
+PSNR study on 100 dev images (median wins for salt-and-pepper, within 0.4 dB of mean
+otherwise); Butterworth / Gaussian / ideal low-pass and ringing; the automatic busbar
+notch and its figure (\texttt{experiments/figures/busbar\_notch.png}). About 0.6 column.}
+
+\subsection{Segmentation}
+Global thresholding uses a fixed $T$. Our NumPy Otsu threshold picks the $T$ that
+maximises the between-class variance
+\begin{equation}
+\sigma_B^2(T)=\omega_0(T)\,\omega_1(T)\,\bigl(\mu_0(T)-\mu_1(T)\bigr)^2
+\end{equation}
+over the 256-bin histogram. Adaptive thresholding compares each pixel with the mean of its
+$b\times b$ neighbourhood minus a constant $C$. For edges we implement correlation in NumPy
+(identical to \texttt{cv2.filter2D} for every kernel shape and border mode) and the Sobel
+magnitude $\sqrt{G_x^2+G_y^2}$, identical to \texttt{cv2.Sobel}; Prewitt, Roberts, the
+Laplacian of Gaussian and four directional line detectors use the same code. Edge strength
+is binarised with Otsu. A probabilistic Hough transform finds the long straight busbars,
+which can be removed from the mask.
+
+\subsection{Cell-region mask}\label{sec:roi}
+The dark frame around each cell touches every busbar, so without a mask all dark pixels
+join one component whose box is the whole image. We find the cell as the rectangle of rows
+and columns in which at least 20\% of the pixels are brighter than the Otsu threshold,
+shrink it by a margin, and keep only candidates inside it. Using row and column profiles
+keeps black-core cells, whose centre is dark, whole.
+
+\subsection{Morphology and measurement}
+\todo{Abdelrahman: erosion and dilation in NumPy with square and disk structuring
+elements (hand-worked example), opening/closing and why the order matters (Ablation 4),
+hole filling by border flood fill. Measurement: our run-based union-find connected
+components (Mohamed), \texttt{min\_area} and aspect-ratio filters. About 0.4 column.}
+
+\section{Experiments}
+\subsection{Protocol}
+Every study changes one factor from a fixed reference and runs on all 3,150 dev images
+(or a stated seeded sample) on two CPU cores; every run is a row in
+\texttt{experiments/experiment\_log.csv}. Tuning uses coordinate descent on a seeded
+600-image dev sample with a rule fixed beforehand: highest box-union IoU, and within
+0.005 IoU the highest F1 at 0.3, then the lowest count error. The selected pipeline is then
+confirmed on the full dev set. The test images were opened once, for the final row of
+Table~\ref{tab:main}.
+
+\subsection{Segmentation study}
+With Pipeline A's preprocessing fixed, Otsu matched global thresholding on IoU (0.273)
+with the best F1 (0.013) and the lowest count error (51.7, against 93.0 for the Otsu
+baseline). Adaptive thresholding found the most defects (recall 0.61) but marked so much
+texture that precision collapsed. All gradient and LoG detectors failed (IoU 0.03--0.06):
+their strongest response is on busbars, fingers and the cell border, not on defect
+interiors.
+
+\subsection{Tuning and the whole-cell failure}
+Tuning first drove the minimum region area to its upper limit and raised F1 to 0.24 with a
+count error of 0.7. Inspection showed why: every image produced one box covering the whole
+image. In 31\% of dev images a real defect (black core, short circuit) covers most of the
+cell, so a whole-image box scores well on box-union IoU, and it is also why both
+baselines sit at IoU 0.273. We rejected this solution, added the cell-region mask to all
+pipelines and re-tuned. With the mask the large minimum area still helps, because almost
+every false region is small texture. On the 600-image sample the tuned pipelines reach
+IoU 0.188 / 0.180 / 0.186 and F1 0.208 / 0.204 / 0.121 (A / B / C); by the rule A is
+selected (C is within 0.005 IoU but has far lower F1), and it is also 6--7$\times$ faster.
+On the full dev set A keeps 81\% precision; its IoU is lower than the baselines' because it
+no longer covers the whole cell.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Dev split (3,150 images) and the single test run (1,000 images). IoU is
+box-union IoU; P, R, F1 at IoU 0.3; CE is mean absolute count error.}
+\label{tab:main}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lccccc}
+\toprule
+Pipeline & IoU & P & R & F1 & CE\\
+\midrule
+Baseline 1 (T=127) & 0.273 & 0.000 & 0.314 & 0.001 & 1789.6\\
+Baseline 2 (Otsu+open) & 0.273 & 0.004 & 0.215 & \BaseTwoFone & \BaseTwoCE\\
+A untuned & 0.273 & 0.007 & 0.214 & 0.013 & 51.7\\
+\DevRows
+\midrule
+\textbf{Final A, test} & \FinalTestIoU & \FinalTestP & \FinalTestR & \textbf{\FinalTestFone} & \FinalTestCE\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Robustness to noise}
+\NoiseText{} The spread across seeds is below 0.001 for every metric. Noise does not
+hurt the final pipeline; its scores even rise slightly with $\sigma$. We did not
+investigate the cause; a likely one is that noise breaks thin dark texture into small
+pieces that the area filter then removes, which also means the pipeline relies on large
+regions only.
+
+\subsection{Ablations}
+\todo{One sentence and the numbers per ablation, from the owners' logged runs:
+(1) with/without background flattening (Yousef); (2) spatial vs frequency smoothing and
+with/without the busbar notch (Omar); (3) mean vs median under salt-and-pepper (Omar);
+(4) opening-then-closing vs closing-then-opening (Abdelrahman).}
+
+\subsection{Failure analysis}
+\todo{Abdelrahman: the 10 worst test or dev images of the final pipeline grouped by cause
+(defects below the area limit such as short finger breaks; defects touching a busbar;
+dark cell corners), with a figure.}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/qualitative_final.png}
+\caption{Final pipeline on five dev cells (crack, finger interruption, black core, star crack,
+horizontal dislocation). Green: ground truth; red: predicted boxes. Only the large black
+core is found; the other defects are smaller than the minimum region area.}
+\label{fig:qual}
+\end{figure}
+
+\section{Conclusion}
+A training-free pipeline of course-level operators localizes large EL defects reliably
+once two traps are avoided: thresholding the dark frame outside the cell, and trusting a
+box-union IoU that a whole-image box can satisfy. Region size is the strongest single cue;
+edge detectors are the weakest because busbars dominate their response. The main limit is
+small defects: the area filter that removes texture also removes short finger breaks and
+thin cracks. Detecting those needs a line-shaped prior along the finger direction or a
+learned verifier, which we leave to future work.
+
+\section*{Contributions}
+\small
+\begin{tabular}{@{}p{0.3\linewidth}p{0.64\linewidth}@{}}
+Mohamed Alaa & Tech lead; segmentation (Otsu, Sobel, edges, Hough, cell mask); pipeline
+wiring, scaling, tuning, main experiment, test run, report.\\
+Abdelrahman Wanas & Data, splits, metrics, baselines; morphology, evaluation, demo app.\\
+Yousef Elhusseiny & Enhancement (convolution, histogram equalization) and its study.\\
+Omar Hany Elazab & Restoration (median), frequency domain (Butterworth, notch), PSNR study.\\
+\end{tabular}
+
+\begin{thebibliography}{9}\small
+\bibitem{pvelad} B.~Su, Z.~Zhou, H.~Chen, ``PVEL-AD: A large-scale open-world dataset for
+photovoltaic cell anomaly detection,'' \emph{IEEE Trans. Ind. Informat.}, 2022,
+doi:~10.1109/TII.2022.3162846.
+\bibitem{gonzalez} R.~C.~Gonzalez and R.~E.~Woods, \emph{Digital Image Processing}, 4th ed.
+Pearson, 2018.
+\bibitem{otsu} N.~Otsu, ``A threshold selection method from gray-level histograms,''
+\emph{IEEE Trans. Syst., Man, Cybern.}, vol.~9, no.~1, pp.~62--66, 1979.
+\end{thebibliography}
+\end{document}

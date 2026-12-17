@@ -199,3 +199,22 @@ Reading:
   why recall is 0.12. `report/figures/qualitative_final.png` shows both cases. The report
   states this limit.
 - Times are with two runs in parallel on 2 CPU cores.
+
+## Final test run (17 Dec 2026, Phase 5)
+
+`configs/tuned/pipeline_a.yaml` on the 1,000 locked test images, run once with
+`python -m src.main_experiment --split test --final` (stage `final-test`; the tool skips
+runs already logged, so the run interrupted by a workspace restart resumed without
+repeating any image set):
+
+| Condition | Box-union IoU | Precision @ 0.3 | Recall @ 0.3 | F1 @ 0.3 | Count error |
+|---|---|---|---|---|---|
+| Clean | 0.174 | 0.865 | 0.104 | 0.185 | 1.57 |
+| Gaussian σ = 5 (3 seeds) | 0.181 | | | 0.194 | 1.57 |
+| Gaussian σ = 15 (3 seeds) | 0.189 | | | 0.202 | 1.56 |
+| Gaussian σ = 30 (3 seeds) | 0.192 | | | 0.204 | 1.55 |
+
+Spread across seeds is below 0.001. Test F1 (0.185) is close to dev (0.209), so the tuning
+did not overfit the dev sample. Noise does not hurt the pipeline; scores rise slightly with
+σ, likely because noise breaks thin dark texture into pieces the area filter removes.
+`python -m src.report_numbers` writes these numbers into `report/results_numbers.tex`.

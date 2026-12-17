@@ -24,3 +24,6 @@ experiments/cache/
 .DS_Store
 .vscode/
 .idea/
+report/*.aux
+report/*.log
+report/*.out
