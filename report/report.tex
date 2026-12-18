@@ -90,11 +90,48 @@ array type passed between stages. Diagrams of B and C are in \texttt{report/figu
 \end{figure}
 
 \subsection{Enhancement}
-\todo{Yousef: what each method fixes in EL images (uneven brightness, low crack contrast):
-contrast stretching, gamma, histogram equalization (NumPy, hand-worked 3$\times$3),
-CLAHE, background flattening; 2-D convolution in NumPy (the vectorised form over kernel
-positions, equal to \texttt{cv2.filter2D}); Gaussian and mean smoothing. One figure from the
-enhancement study. About 0.5 column.}
+% Written by Yousef Elhusseiny (enhancement study), condensed for the paper.
+EL images often have uneven brightness and weak contrast between cracks and the
+surrounding cell, which blurs defect boundaries for segmentation. We treat enhancement as
+preprocessing and judge it by its effect on detection, not by how the image looks.
+\emph{Gamma correction} ($s=r^{\gamma}$, $\gamma=0.8$) brightens dark levels but does not
+model uneven illumination. \emph{Contrast stretching} maps the 1st--99th intensity
+percentiles to the full range. \emph{Histogram equalization} remaps gray levels by the
+cumulative histogram; being global, it does not fix local illumination and can amplify
+texture. \emph{CLAHE} equalizes $8\times8$ tiles with clip limit 2.0. \emph{Background
+flattening} subtracts a smooth background estimate (kernel 51) to remove broad
+illumination changes, but can also bring out normal texture.
+
+Each method replaced contrast stretching in the starting Pipeline A on all 3,150 dev
+images, with everything else fixed (Gaussian $5\times5$, Otsu, opening $3\times3$,
+min area 20). On this starting pipeline every image gets a whole-image box
+(Section~\ref{sec:roi}), so box-union IoU is $0.273$ for every method and does not separate
+them; F1 near 0.01 means almost no box matches. Recall and count error do separate them.
+
+\begin{table}[t]\centering\small
+\caption{Enhancement methods on the dev split (starting Pipeline A).}\label{tab:enh}
+\begin{tabular}{lccc}\toprule
+Method & Recall & F1 & CE\\\midrule
+Contrast stretching & 0.214 & 0.013 & 51.7\\
+Gamma ($\gamma=0.8$) & 0.212 & \textbf{0.016} & \textbf{41.8}\\
+Histogram equalization & 0.355 & 0.011 & 104.0\\
+CLAHE & 0.483 & 0.015 & 110.0\\
+Background flattening & \textbf{0.717} & 0.011 & 216.4\\\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:enh}: local methods find far more defects (flattening 72\%, CLAHE 48\%)
+but also expose the cell texture, so false positives and count error grow. Gamma gives the
+best count. More contrast does not mean better measurement. The final pipeline keeps
+contrast stretching; in the same study, stronger smoothing (a $7\times7$ mean filter
+raised F1 to 0.023 and cut count error to 29.0) helped more than any enhancement method,
+which is why the tuned pipeline smooths harder and filters small regions.
+Fig.~\ref{fig:enh} shows the five methods on one cell.
+
+\begin{figure}[t]\centering
+\includegraphics[width=\linewidth]{figures/enhancement_comparison.png}
+\caption{The five enhancement methods on dev image img000078.}\label{fig:enh}
+\end{figure}
 
 \subsection{Restoration and frequency domain}
 \todo{Omar: noise models; mean, median (NumPy), alpha-trimmed, contraharmonic filters; the
@@ -190,8 +227,12 @@ the cell mask or the Otsu threshold behave on some images rather than the defect
 themselves.
 
 \subsection{Ablations}
-\todo{One sentence and the numbers per ablation, from the owners' logged runs:
-(1) with/without background flattening (Yousef); (2) spatial vs frequency smoothing and
+\emph{Background flattening} (Yousef; flatten kernel 31 added to the starting Pipeline A, dev):
+recall at IoU 0.3 rises from 0.214 to 0.721, but false positives rise from 167k to 974k
+and count error from 51.7 to 308.8; IoU changes by 0.001. Flattening finds defects but
+cannot be used without a strong region filter.
+
+\todo{One sentence and the numbers per ablation, from the owners' logged runs: (2) spatial vs frequency smoothing and
 with/without the busbar notch (Omar); (3) mean vs median under salt-and-pepper (Omar);
 (4) opening-then-closing vs closing-then-opening (Abdelrahman).}
 
