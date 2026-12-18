@@ -265,3 +265,23 @@ texture and is the only change that raises F1. This is why the tuned pipelines k
 global enhancement, smooth harder (Gaussian 7) and remove small regions with a large
 `min_area`. Scripts for the kernel-size and flattening runs are still to be added by
 Yousef; the enhancement study is reproducible with `python -m src.enhancement_study`.
+
+## Morphology studies and failure analysis (18 Dec 2026, Phase 5)
+
+`python -m src.morphology_study --study all` (Abdelrahman's script) on the full dev set:
+
+| Opening (Otsu baseline) | F1 @ 0.3 | Count error |
+|---|---|---|
+| square 3 / 5 / 7 | 0.008 / 0.012 / 0.012 | 93.0 / 54.9 / 52.5 |
+| disk 3 / 5 / 7 | 0.006 / 0.010 / 0.014 | 117.0 / 67.8 / 46.9 |
+
+Ablation 4 (Pipeline A reference, 3 px disk opening + 5 px disk closing): open→close
+F1 0.0143, count error 41.7; close→open F1 0.0142, count error 41.8. The order does not
+matter here.
+
+`python -m src.failure_analysis --config configs/tuned/pipeline_a.yaml` (dev only) writes
+`experiments/failure_analysis.csv`: recall at IoU 0.3 per class and per box size. The final
+pipeline finds 88 % of black cores (641 / 729), 2 % of short circuits and no box of the
+other six classes; by size, 62 % of boxes covering over 20 % of the image and none under
+5 %. Lowest-IoU dev images with defects: img000831, img001476, img001709, img002385,
+img002630, img000470, img000501, img000879, img002379, img002415.

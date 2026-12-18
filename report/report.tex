@@ -56,12 +56,25 @@ locked development split, with a single final test run; (iv) the finding that bo
 IoU rewards a degenerate whole-cell box, and a cell-region mask that removes it.
 
 \section{Dataset and evaluation}
-\todo{Abdelrahman: PVEL-AD (36,543 NIR EL images, 12 classes); the 8 in-scope classes and
-why (dark signature, $\geq$50 boxes); dev split (3,150 seeded trainval IDs, SHA-256 in
-\texttt{data/README.md}); test split (1,000 of 19,150, seed 0, hash); the two image sizes
-(1024$^2$ and 512$^2$); 31\% of dev images have a defect box covering $\geq$60\% of the
-cell. Metrics from \texttt{docs/metrics.md}: box-union IoU and its edge cases, greedy
-P/R/F1 at IoU 0.3 and 0.5, count error. About 0.4 column.}
+% From Abdelrahman Wanas's dataset card, split tooling and metric definitions.
+\emph{Data.} PVEL-AD \cite{pvelad} has 36,543 near-infrared EL images of solar cells with
+Pascal VOC boxes in 12 classes. We keep the 8 classes that look dark in EL and have at
+least 50 training boxes: finger, crack, black core, thick line, horizontal and vertical
+dislocation, short circuit and star crack; printing error, corner, fragment and scratch are
+too rare and are ignored by the evaluator. The development split is 3,150 trainval images
+(seed 0); the held-out split is 1,000 of the 19,150 test images (seed 0). Both ID lists are
+committed with their SHA-256 hashes and were never regenerated; the test images were read
+once, for the final run. Dev cells come in two sizes (2,794 at $1024^2$, 356 at
+$512^2$), so every pixel parameter is scaled with image width. In 31\% of dev images a
+defect box covers at least 60\% of the cell.
+
+\emph{Metrics} (\texttt{src/metrics.py}, tested on hand-worked arrays). The primary metric
+is per-image box-union IoU: all ground-truth boxes and all predicted boxes are rasterised
+into two masks and compared, so no box matching is needed and spurious boxes are
+penalised. An image with no defects and no prediction scores 1; a false alarm or a miss
+scores 0. Detection precision, recall and F1 use greedy one-to-one matching by box IoU,
+counted at threshold 0.3 (thin cracks have loose boxes) and 0.5, summed over all images.
+Count error is $|n_{\text{pred}}-n_{\text{gt}}|$ per image. We report means over the split.
 
 \section{Method}
 \subsection{Pipeline design}
@@ -203,10 +216,19 @@ shrink it by a margin, and keep only candidates inside it. Using row and column 
 keeps black-core cells, whose centre is dark, whole.
 
 \subsection{Morphology and measurement}
-\todo{Abdelrahman: erosion and dilation in NumPy with square and disk structuring
-elements (hand-worked example), opening/closing and why the order matters (Ablation 4),
-hole filling by border flood fill. Measurement: our run-based union-find connected
-components (Mohamed), \texttt{min\_area} and aspect-ratio filters. About 0.4 column.}
+% From Abdelrahman Wanas's morphology module (src/morphology.py) and study.
+Erosion and dilation are written in NumPy for flat square and disk structuring elements,
+with the image reflected at its border: a pixel survives erosion only if every pixel under
+the element is set, and is set by dilation if any is. On a $5\times5$ mask holding a
+$3\times3$ block, erosion by a $3\times3$ square leaves the single centre pixel and
+dilation of that pixel gives the block back, so opening keeps the block but removes any
+isolated pixel. Opening (erosion then dilation) removes specks and thin bridges; closing
+(dilation then erosion) joins broken crack pieces and fills small gaps. They do not
+commute, so their order is an ablation (Section~\ref{sec:ablations}). Holes are filled by
+flood-filling the background from the image border and setting what it cannot reach.
+Measurement labels 8-connected regions with our run-based union-find labelling, then drops
+regions below \texttt{min\_area} pixels and, optionally, those whose box is more elongated
+than \texttt{max\_aspect}; each remaining region gives a box, and their number is the count.
 
 \section{Experiments}
 \subsection{Protocol}
@@ -290,13 +312,38 @@ is almost unaffected by noise density (count error 258 at 5\%, 260 at 15\%), whi
 mean smears impulses into blobs (count error 595 and 780) and its F1 falls below half the median's. The mean's higher
 IoU (0.31) comes from hundreds of small boxes covering the cell, not better detection.
 
-\todo{Abdelrahman: (4) opening-then-closing vs closing-then-opening, one sentence and the
-numbers from your logged runs.}
+\emph{Opening/closing order} (Abdelrahman's study; Pipeline A reference with a 3 px disk
+opening and a 5 px disk closing, full dev): opening then closing gives F1 0.0143 and count
+error 41.7, closing then opening 0.0142 and 41.8. The order makes almost no difference here,
+probably because the area filter afterwards removes what either order leaves. In the element study (Otsu
+baseline, full dev) a larger opening removes more texture: count error falls from 93.0
+(square 3) to 46.9 (disk 7) and F1 rises from 0.008 to 0.014.
 
 \subsection{Failure analysis}
-\todo{Abdelrahman: the 10 worst test or dev images of the final pipeline grouped by cause
-(defects below the area limit such as short finger breaks; defects touching a busbar;
-dark cell corners), with a figure.}
+\texttt{src/failure\_analysis.py} runs the final pipeline on every dev image and checks
+each in-scope ground-truth box for a predicted box with IoU $\geq0.3$
+(Table~\ref{tab:fail}). The result is plain: the final pipeline is a black-core detector.
+It finds 88\% of black cores and almost nothing else. By size, it finds 62\% of defects
+covering more than 20\% of the image and none below 5\%, which is the 51,200-pixel area
+limit (5\% of a $1024^2$ cell) at work. Finger interruptions, cracks, thick lines, star
+cracks and dislocations are thin or small and are removed together with the texture;
+short circuits are often large but are still missed (2\%); we did not study why. The ten lowest-IoU dev images with defects are all such misses (IDs in
+\texttt{experiments/README.md}); Fig.~\ref{fig:qual} shows typical cases.
+
+\begin{table}[t]\centering\small
+\caption{Recall at IoU 0.3 of the final pipeline per class, dev split.}\label{tab:fail}
+\begin{tabular}{lrr}\toprule
+Class & Boxes & Recall\\\midrule
+Black core & 729 & \textbf{0.879}\\
+Short circuit & 349 & 0.023\\
+Finger & 1,995 & 0.000\\
+Crack & 840 & 0.000\\
+Thick line & 703 & 0.000\\
+Horizontal dislocation & 558 & 0.000\\
+Vertical dislocation & 101 & 0.000\\
+Star crack & 96 & 0.000\\\bottomrule
+\end{tabular}
+\end{table}
 
 \begin{figure}[t]
 \centering
@@ -320,7 +367,7 @@ learned verifier, which we leave to future work.
 \small
 \begin{tabular}{@{}p{0.3\linewidth}p{0.64\linewidth}@{}}
 Mohamed Alaa & Tech lead; segmentation (Otsu, Sobel, edges, Hough, cell mask); pipeline
-wiring, scaling, tuning, main experiment, test run, report.\\
+wiring, scaling, tuning, main experiment, test run, failure analysis, report.\\
 Abdelrahman Wanas & Data, splits, metrics, baselines; morphology, evaluation, demo app.\\
 Yousef Elhusseiny & Enhancement (convolution, histogram equalization) and its study.\\
 Omar Hany Elazab & Restoration (median), frequency domain (Butterworth, notch), PSNR study.\\
