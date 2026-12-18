@@ -134,10 +134,52 @@ Fig.~\ref{fig:enh} shows the five methods on one cell.
 \end{figure}
 
 \subsection{Restoration and frequency domain}
-\todo{Omar: noise models; mean, median (NumPy), alpha-trimmed, contraharmonic filters; the
-PSNR study on 100 dev images (median wins for salt-and-pepper, within 0.4 dB of mean
-otherwise); Butterworth / Gaussian / ideal low-pass and ringing; the automatic busbar
-notch and its figure (\texttt{experiments/figures/busbar\_notch.png}). About 0.6 column.}
+% Written by Omar Hany Elazab (restoration and frequency domain), condensed for the paper.
+EL images carry sensor grain, impulse noise and strong periodic busbars and fingers, all of
+which produce false defect fragments after thresholding. We implemented in NumPy
+(\texttt{src/restoration.py}) the arithmetic, geometric, harmonic and contraharmonic
+($q=\pm1.5$) means, the median, max, min and midpoint filters and the alpha-trimmed mean
+($d=2$), on odd $k\times k$ windows with replicate padding; the median matches OpenCV's
+\texttt{medianBlur}. In the frequency domain (\texttt{src/frequency.py}) the centered DFT is
+multiplied by an ideal, Butterworth ($n=2$) or Gaussian low-pass $H(u,v)$; the ideal filter's
+sharp cut-off causes Gibbs ringing. A busbar notch finds the 4 strongest peaks of the log
+spectrum outside the DC disc and zeroes small discs around each peak and its symmetric
+partner (Fig.~\ref{fig:notch}).
+
+\begin{table}[t]\centering\small
+\caption{Mean PSNR (dB) on 100 dev images, seed 0: Gaussian $\sigma=25$, salt-and-pepper
+$p=0.15$, speckle $\sigma^2=0.3$, Poisson $\lambda=30$.}\label{tab:psnr}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccc}\toprule
+Filter & Gauss. & S\&P & Speckle & Poisson\\\midrule
+None (noisy) & 21.1 & 12.9 & 21.7 & 23.0\\
+Arithmetic mean & 28.5 & 21.2 & 28.8 & \textbf{30.2}\\
+Geometric mean & 28.1 & 13.4 & 26.3 & 28.4\\
+Median & 28.2 & \textbf{34.3} & 27.8 & 29.0\\
+Alpha-trimmed ($d=2$) & \textbf{28.8} & 24.6 & \textbf{28.8} & 30.2\\\bottomrule
+\end{tabular}
+\end{table}
+
+\emph{PSNR study.} Four noise types at two levels each were added to 100 dev images
+(Table~\ref{tab:psnr} shows the stronger level; all 88 results are logged). For
+salt-and-pepper noise the median wins by a wide margin (+13.3 dB over the mean at
+$p=0.05$, +13.0 dB at $p=0.15$). For Gaussian, speckle and Poisson noise the mean, median
+and alpha-trimmed mean are within 0.4--1.3 dB, and the alpha-trimmed mean is best in five of
+the six conditions. The max or the min filter scores lowest in every condition.
+
+\emph{Cutoff study} (starting Pipeline B, 3,150 dev images). Lowering $D_0$ from 120 to 30
+removes the fine grain before adaptive thresholding: for Butterworth, count error falls from
+246 to 90 and F1 at 0.3 rises from 0.008 to 0.023; Gaussian low-pass behaves the same.
+The ablations in Section~\ref{sec:ablations} compare low-pass with median filtering and
+remove the notch. These runs used the pipeline configs from before the cell mask
+(Section~\ref{sec:roi}), so they compare variants with each other, not with the final
+pipeline.
+
+\begin{figure}[t]\centering
+\includegraphics[width=\linewidth]{figures/busbar_notch.png}
+\caption{Automatic busbar notch on dev image img000006: input, notched output,
+difference, log spectra before and after, and the transfer function.}\label{fig:notch}
+\end{figure}
 
 \subsection{Segmentation}
 Global thresholding uses a fixed $T$. Our NumPy Otsu threshold picks the $T$ that
@@ -226,7 +268,7 @@ not investigate the cause; the step at the smallest $\sigma$ suggests noise chan
 the cell mask or the Otsu threshold behave on some images rather than the defects
 themselves.
 
-\subsection{Ablations}
+\subsection{Ablations}\label{sec:ablations}
 \emph{Background flattening} (Yousef; flatten kernel 31 added to the starting Pipeline A, dev):
 recall at IoU 0.3 rises from 0.214 to 0.721, but false positives rise from 167k to 974k
 and count error from 51.7 to 308.8; IoU changes by 0.001. Flattening finds defects but
