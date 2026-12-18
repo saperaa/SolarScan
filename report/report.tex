@@ -232,9 +232,24 @@ recall at IoU 0.3 rises from 0.214 to 0.721, but false positives rise from 167k 
 and count error from 51.7 to 308.8; IoU changes by 0.001. Flattening finds defects but
 cannot be used without a strong region filter.
 
-\todo{One sentence and the numbers per ablation, from the owners' logged runs: (2) spatial vs frequency smoothing and
-with/without the busbar notch (Omar); (3) mean vs median under salt-and-pepper (Omar);
-(4) opening-then-closing vs closing-then-opening (Abdelrahman).}
+\emph{Spatial vs.\ frequency smoothing} (Omar; starting Pipeline B, dev): a Butterworth
+low-pass ($n=2$, $D_0=60$) beats a $3\times3$ median: F1 0.012 vs 0.008, count error 174
+vs 262, recall 0.62 vs 0.58, and it is faster. Lowering the cutoff to $D_0=30$ cuts count
+error to 90 and nearly triples F1 (0.023); Gaussian low-pass behaves the same.
+
+\emph{Busbar notch} (Omar; starting Pipeline C, dev): removing the notch raises F1 from
+0.006 to 0.068 and cuts count error from 75.9 to 4.1, and runs 2.5$\times$ faster. The
+sharp notch rings (Gibbs effect) and the ringing breaks up the adaptive threshold. The
+tuned Pipeline C still has the notch, since it was not a tuning factor; it was not
+selected as the final pipeline.
+
+\emph{Mean vs.\ median under salt-and-pepper noise} (Omar; Pipeline B, dev): the median
+is almost unaffected by noise density (count error 258 at 5\%, 260 at 15\%), while the
+mean smears impulses into blobs (count error 595 and 780) and its F1 falls below half the median's. The mean's higher
+IoU (0.31) comes from hundreds of small boxes covering the cell, not better detection.
+
+\todo{Abdelrahman: (4) opening-then-closing vs closing-then-opening, one sentence and the
+numbers from your logged runs.}
 
 \subsection{Failure analysis}
 \todo{Abdelrahman: the 10 worst test or dev images of the final pipeline grouped by cause
