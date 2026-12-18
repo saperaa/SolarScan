@@ -314,8 +314,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     log_path = Path(args.log)
 
     base_b = load_pipeline_config("configs/pipeline_b.yaml")
-    base_c = load_pipeline_config("configs/pipeline_c.yaml")
-
+    
     # 1. Visual cutoff & ringing figures
     sample_path = args.sample_image or str(images[selected_ids[0]])
     c_fig, r_fig = render_cutoff_figures(load_image(sample_path), args.figures_dir)
