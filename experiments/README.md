@@ -263,8 +263,10 @@ Reading: local-contrast methods (CLAHE, flattening) expose most defects but also
 cell texture, so on their own they lower precision; the stronger mean smoothing removes
 texture and is the only change that raises F1. This is why the tuned pipelines keep a
 global enhancement, smooth harder (Gaussian 7) and remove small regions with a large
-`min_area`. Scripts for the kernel-size and flattening runs are still to be added by
-Yousef; the enhancement study is reproducible with `python -m src.enhancement_study`.
+`min_area`. The enhancement study is reproducible with `python -m src.enhancement_study`; the
+kernel-size study and flattening ablation with `python -m src.smoothing_flatten_study
+--study all` (written afterwards by Mohamed; its full-dev rerun on 18 Dec matches Yousef's
+numbers exactly, e.g. mean 7×7 count error 29.0, flattening 308.8).
 
 ## Morphology studies and failure analysis (18 Dec 2026, Phase 5)
 
