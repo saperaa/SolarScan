@@ -86,16 +86,16 @@ pytest
 
 ```bash
 # Run one image and optionally save every stage and the box overlay.
-python -m src.run_pipeline --image path/to/cell.jpg --config configs/pipeline_c.yaml \
+python -m src.run_pipeline --image path/to/cell.jpg --config configs/tuned/pipeline_a.yaml \
   --output-dir experiments/runs/single-image
 
 # Evaluate only IDs from a locked development/test manifest.
 python -m src.evaluate --image-dir path/to/JPEGImages \
-  --annotation-dir path/to/Annotations --config configs/pipeline_c.yaml \
+  --annotation-dir path/to/Annotations --config configs/tuned/pipeline_a.yaml \
   --ids-file data/splits/dev.txt --output-dir experiments/runs/pipeline-c-dev
 
 # Launch the local Gradio demo.
-python -m app.app --config configs/pipeline_c.yaml
+python -m app.app --config configs/tuned/pipeline_a.yaml
 ```
 
 These entry points call the shared `src.pipeline.run` backend, which is still a scaffold in

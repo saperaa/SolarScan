@@ -3,7 +3,7 @@
 Launch the local Gradio app from the repository root:
 
 ```bash
-python -m app.app --config configs/pipeline_c.yaml
+python -m app.app --config configs/tuned/pipeline_a.yaml
 ```
 
 Then open <http://127.0.0.1:7860>. `--config` takes any pipeline YAML in `configs/`
