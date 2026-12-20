@@ -8,12 +8,12 @@ from typing import Any
 import gradio as gr
 
 from src.config import load_pipeline_config
-from src.data import load_annotations, load_image
+from src.data import IN_SCOPE_CLASSES, load_annotations, load_image
 from src.metrics import box_union_iou, count_error
 from src.run_pipeline import display_image, overlay_boxes, process_image
 
 
-def create_app(config_path: str | Path = "configs/pipeline_c.yaml") -> gr.Interface:
+def create_app(config_path: str | Path = "configs/tuned/pipeline_a.yaml") -> gr.Interface:
     """Create the demo UI with a preloaded YAML pipeline config."""
     config: dict[str, Any] = load_pipeline_config(config_path)
 
@@ -34,7 +34,9 @@ def create_app(config_path: str | Path = "configs/pipeline_c.yaml") -> gr.Interf
         ground_truth_overlay = None
         if annotation_path:
             ground_truth = load_annotations(annotation_path)
-            ground_truth_boxes = [box for _, box in ground_truth]
+            ground_truth_boxes = [
+                box for name, box in ground_truth if name in IN_SCOPE_CLASSES
+            ]
             summary.update(
                 {
                     "ground_truth_count": len(ground_truth_boxes),
@@ -71,7 +73,10 @@ def create_app(config_path: str | Path = "configs/pipeline_c.yaml") -> gr.Interf
             gr.Image(label="Ground-truth boxes"),
         ],
         title="SolarScan",
-        description="Upload a grayscale EL image to inspect each pipeline stage.",
+        description=(
+            "Upload a grayscale EL image to see each stage of the final pipeline "
+            "(tuned Pipeline A) and the defect boxes it reports."
+        ),
     )
 
 
@@ -80,7 +85,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--config",
-        default="configs/pipeline_c.yaml",
+        default="configs/tuned/pipeline_a.yaml",
         help="pipeline YAML configuration",
     )
     parser.add_argument("--server-name", default="127.0.0.1")
