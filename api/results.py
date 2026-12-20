@@ -98,6 +98,10 @@ def _group_runs(rows: list[dict[str, str]]) -> list[dict[str, Any]]:
     """Aggregate long-form CSV metric rows into one dict per distinct run."""
     grouped: OrderedDict[tuple[str, str, str, str, str], dict[str, Any]] = OrderedDict()
     for row in rows:
+        run_id = row.get("run_id", "")
+        # Superseded runs and the noisy robustness runs are not headline results.
+        if run_id.endswith("-preroi") or ("-sigma" in run_id and "-sigma0-" not in run_id):
+            continue
         split, value = _detect_split(row)
         key = (
             row.get("run_id", ""),

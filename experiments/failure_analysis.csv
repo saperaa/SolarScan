@@ -1,0 +1,13 @@
+group,key,found,total,recall
+class,black_core,641,729,0.879
+class,crack,0,840,0.000
+class,finger,0,1995,0.000
+class,horizontal_dislocation,0,558,0.000
+class,short_circuit,8,349,0.023
+class,star_crack,0,96,0.000
+class,thick_line,0,703,0.000
+class,vertical_dislocation,0,101,0.000
+area,0-1%,0,3233,0.000
+area,1-5%,0,979,0.000
+area,20-100%,640,1032,0.620
+area,5-20%,9,127,0.071

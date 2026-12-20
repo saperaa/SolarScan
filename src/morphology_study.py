@@ -118,6 +118,7 @@ def _run_configs(
     log_path: str | Path,
     runs_dir: str | Path | None,
     workers: int,
+    stage: str = "morphology",
 ) -> list[dict[str, str]]:
     jobs = [(str(image_dir), str(annotation_dir), config, ids) for _, config in pairs]
     if workers == 1:
@@ -136,7 +137,7 @@ def _run_configs(
             summary, config, run_id=run_id, author=author, date=date, time_s=elapsed
         )
         for row in rows:
-            row["stage"] = "morphology"
+            row["stage"] = stage
             row["method"] = method
             row["seed"] = str(seed)
             row["notes"] = (

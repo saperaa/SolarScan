@@ -5,7 +5,7 @@ digraph pipeline {
   s0 [label=<<b>Input</b><br/><font point-size="10">load_image: EL cell, grayscale</font>>, fillcolor="#E8E8E8"];
   s1 [label=<<b>Enhancement</b><br/><font point-size="10">gamma(gamma=0.8)</font>>, fillcolor="#DCEBFA"];
   s2 [label=<<b>Restoration</b><br/><font point-size="10">median(size=3)</font>>, fillcolor="#DCEBFA"];
-  s3 [label=<<b>Segmentation</b><br/><font point-size="10">adaptive(block_size=51, c=5)</font>>, fillcolor="#FCE8D2"];
+  s3 [label=<<b>Segmentation</b><br/><font point-size="10">adaptive(block_size=51, c=5, roi=cell, roi_margin=20)</font>>, fillcolor="#FCE8D2"];
   s4 [label=<<b>Morphology</b><br/><font point-size="10">opening(shape=disk, size=3)</font><br/><font point-size="10">closing(shape=disk, size=5)</font>>, fillcolor="#DFF2E1"];
   s5 [label=<<b>Measurement</b><br/><font point-size="10">connected components (8-conn.)</font><br/><font point-size="10">min_area = 20</font>>, fillcolor="#F5F5F5"];
   out [shape=plaintext, style="", label="result"];

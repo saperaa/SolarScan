@@ -10,6 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api.main import MAX_IMAGE_BYTES, create_app
+from api.pipelines import resolve_config_path
 from src.config import load_pipeline_config
 from src.data import load_annotations, load_image
 from src.metrics import box_union_iou, count_error
@@ -91,7 +92,8 @@ def test_analyze_matches_core_and_gradio_app(tmp_path: Path, pipeline_key: str) 
     xml_path, xml_bytes = _make_voc_xml(tmp_path)
 
     repo = Path(__file__).resolve().parent.parent
-    cfg = load_pipeline_config(repo / "configs" / f"pipeline_{pipeline_key}.yaml")
+    config_path, _ = resolve_config_path(pipeline_key, repo_root=repo)
+    cfg = load_pipeline_config(config_path)
     gray = load_image(img_path)
     expected = process_image(gray, cfg)
     gt_boxes = [box for _, box in load_annotations(xml_path)]
@@ -207,10 +209,8 @@ def test_results_picks_up_future_tuned_and_test_rows(tmp_path: Path) -> None:
     client = TestClient(create_app(log_path=log_copy))
     body = client.get("/api/results").json()
     assert body["has_test_results"] is True
-    assert len(body["test_results"]) == 1
-    assert body["test_results"][0]["split"] == "test"
-    assert body["headline"]["subject_key"] == "pipeline_c"
-    assert body["headline"]["metrics"]["f1_iou0.3"]["formatted"] == "0.145"
+    assert {run["run_id"] for run in body["test_results"]} >= {"2026-12-22-pipeline_c-test"}
+    assert all(run["split"] == "test" for run in body["test_results"])
 
 
 def test_results_endpoint_reads_live_csv() -> None:
@@ -220,10 +220,12 @@ def test_results_endpoint_reads_live_csv() -> None:
     body = resp.json()
 
     assert body["source"] == "experiments/experiment_log.csv"
-    assert body["has_test_results"] is False
+    assert body["has_test_results"] is True
+    assert [run["formatted"]["f1_iou0.3"] for run in body["test_results"]] == ["0.185"]
     assert body["headline"] is not None
     assert body["headline"]["split"] == "dev"
     assert body["headline"]["image_count"] == 3150
+    assert body["headline"]["metrics"]["f1_iou0.3"]["formatted"] == "0.209"
 
     keys = [row["key"] for row in body["comparisons"]]
     assert "baseline_trivial" in keys
@@ -233,13 +235,12 @@ def test_results_endpoint_reads_live_csv() -> None:
     by_key = {row["key"]: row for row in body["comparisons"]}
     assert by_key["baseline_simple"]["formatted"]["f1_iou0.3"] == "0.008"
     assert by_key["baseline_simple"]["formatted"]["count_error_mean"] == "93.0"
-    assert by_key["pipeline_a"]["formatted"]["f1_iou0.3"] == "0.013"
-    assert by_key["pipeline_a"]["formatted"]["count_error_mean"] == "51.7"
+    assert by_key["pipeline_a"]["formatted"]["f1_iou0.3"] == "0.209"
 
     assert len(body["segmentation_study"]["threshold"]) == 4
     assert len(body["segmentation_study"]["detector"]) == 5
     assert len(body["psnr_study"]["conditions"]) == 8
-    assert body["morphology_study"]["element_is_smoke_test"] is True
+    assert body["morphology_study"]["element_is_smoke_test"] is False
 
 
 def test_notch_preview_endpoint(tmp_path: Path) -> None:

@@ -360,3 +360,35 @@ def busbar_mask(
         if off_axis <= angle_tolerance_deg:
             cv2.line(out, (x1, y1), (x2, y2), color=1, thickness=int(t))
     return out.astype(bool)
+
+
+def cell_roi(image: np.ndarray, margin: float = 0.0, min_fraction: float = 0.2) -> np.ndarray:
+    """``bool`` mask of the solar cell itself, without the dark frame around it.
+
+    EL cells are axis-aligned and glow brighter than the background. A row (column)
+    belongs to the cell when at least ``min_fraction`` of its pixels are above the Otsu
+    threshold; the cell is the rectangle spanned by the first and last such row and column,
+    shrunk by ``margin`` pixels on every side so the bright rim is excluded too. Using row
+    and column profiles keeps black-core cells (dark centre, bright rim) whole.
+
+    Args:
+        image: Grayscale uint8 array with shape (H, W).
+        margin: Pixels removed inside each edge of the detected rectangle.
+        min_fraction: Share of bright pixels a row or column needs to count as cell.
+
+    Returns:
+        A ``bool`` (H, W) mask, all False if no bright rows or columns are found.
+    """
+    _check_image(image)
+    bright = image > otsu_threshold(image)
+    rows = np.flatnonzero(bright.mean(axis=1) >= min_fraction)
+    cols = np.flatnonzero(bright.mean(axis=0) >= min_fraction)
+    roi = np.zeros(image.shape, dtype=bool)
+    if rows.size == 0 or cols.size == 0:
+        return roi
+    m = int(round(margin))
+    r0, r1 = rows[0] + m, rows[-1] - m
+    c0, c1 = cols[0] + m, cols[-1] - m
+    if r0 <= r1 and c0 <= c1:
+        roi[r0:r1 + 1, c0:c1 + 1] = True
+    return roi
