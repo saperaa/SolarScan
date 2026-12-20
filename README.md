@@ -98,23 +98,38 @@ python -m src.evaluate --image-dir path/to/JPEGImages \
 python -m app.app --config configs/tuned/pipeline_a.yaml
 ```
 
-These entry points call the shared `src.pipeline.run` backend, which is still a scaffold in
-this branch. End-to-end inference becomes available after the dispatcher, baselines, and
-remaining image-processing stages are integrated. Evaluation writes per-image metrics and a
-summary under the ignored `experiments/runs/` directory; use the held-out test manifest only
-for the final evaluation.
+Evaluation writes per-image metrics and a summary under the ignored `experiments/runs/`
+directory. Use the held-out test manifest only for the final evaluation.
+
+Reproduce the final test metrics in one command (the run is refused if the log already
+holds a complete test run):
+
+```bash
+python -m src.main_experiment --config configs/tuned/pipeline_a.yaml --split test --final \
+  --image-dir path/to/test/JPEGImages --annotation-dir path/to/test/Annotations \
+  --author <github-username> --workers 2
+```
 
 ## Results
 
-_To be filled in Week 13 after the single test-set evaluation._
+Final pipeline: `configs/tuned/pipeline_a.yaml` (tuned Pipeline A with the cell-region
+mask), selected on the development split only. Test split: 1,000 locked images, per-image
+values in `experiments/test_per_image.csv`. P, R and F1 at box IoU 0.3; count error is
+the mean absolute difference between predicted and true defect counts.
 
-| Method | IoU (mean ± std) | F1 @ IoU 0.3 | Count error | Time / image |
-|--------|------------------|--------------|-------------|--------------|
-| Baseline 1 — threshold 127 | – | – | – | – |
-| Baseline 2 — Otsu + 3×3 opening | – | – | – | – |
-| Pipeline A | – | – | – | – |
-| Pipeline B | – | – | – | – |
-| Pipeline C | – | – | – | – |
+| Method (test, 1,000 images) | IoU (mean ± std) | Precision | Recall | F1 | Count error | Time / image |
+|--------|------------------|-----------|--------|----|-------------|--------------|
+| Baseline 1 — threshold 127 | 0.218 ± 0.344 | 0.000 | 0.310 | 0.001 | 1231.4 | 0.07 s |
+| Baseline 2 — Otsu + 3×3 opening | 0.218 ± 0.344 | 0.004 | 0.200 | 0.007 | 94.1 | 0.06 s |
+| **Final pipeline (tuned A)** | 0.174 ± 0.360 | **0.865** | 0.104 | **0.185** | **1.57** | 0.14 s |
+
+The baselines' higher IoU comes from marking most of the cell on every image, not from
+finding defects (precision under 0.4 %). The final pipeline finds large dark defects,
+mainly black cores, and misses thin and small ones; see `report/report.pdf` (Sections 5
+and 7) and `experiments/README.md` for the full studies, ablations and failure analysis.
+
+Deliverables in `report/`: `report.pdf`, `SolarScan_Final_Presentation.pptx`,
+`SolarScan_Demo.mp4` (recorded walkthrough; the live demo is `python -m app.app`).
 
 ## Team
 

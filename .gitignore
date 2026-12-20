@@ -27,3 +27,4 @@ experiments/cache/
 report/*.aux
 report/*.log
 report/*.out
+experiments/test_eval/
