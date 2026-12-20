@@ -6,6 +6,7 @@
 \usepackage[T1]{fontenc}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{array}
 \usepackage{amsmath}
 \usepackage{xcolor}
 \usepackage{caption}
@@ -47,15 +48,21 @@ labelled boxes, GPUs and retraining when the camera changes. We ask how far a
 transparent, training-free pipeline built only from the operators of a first image
 processing course can go.
 
-SolarScan takes one grayscale EL cell and returns the number of defect regions, a box for
-each and the defective area as a percentage of the cell. Our contributions are:
+\emph{Problem statement.} The user is a quality engineer at a module factory or a solar
+plant who must decide, cell by cell, which EL images need a closer look. SolarScan takes
+one grayscale EL cell image (8-bit, $1024^2$ or $512^2$ pixels) and returns the number of defect regions, a box for
+each and the defective area as a percentage of the cell. A missed defect lets a weak cell
+into a module, where it loses power and can form a hot spot; a false alarm costs a manual
+re-inspection. Missing a defect is the more expensive error, but a pipeline that flags
+every cell is useless, so the metric must reward boxes that cover the real defect area and
+punish spurious boxes (Sec.~\ref{sec:data}). Our contributions are:
 (i) three modular pipelines driven by YAML configs, with every pixel parameter scaled to
 the image size; (ii) NumPy implementations of the core operators, each verified against a
 library and a hand-worked example; (iii) one-factor-at-a-time studies and tuning on a
 locked development split, with a single final test run; (iv) the finding that box-union
 IoU rewards a degenerate whole-cell box, and a cell-region mask that removes it.
 
-\section{Dataset and evaluation}
+\section{Dataset and image analysis}\label{sec:data}
 % From Abdelrahman Wanas's dataset card, split tooling and metric definitions.
 \emph{Data.} PVEL-AD \cite{pvelad} has 36,543 near-infrared EL images of solar cells with
 Pascal VOC boxes in 12 classes. We keep the 8 classes that look dark in EL and have at
@@ -68,6 +75,40 @@ once, for the final run. Dev cells come in two sizes (2,794 at $1024^2$, 356 at
 $512^2$), so every pixel parameter is scaled with image width. In 31\% of dev images a
 defect box covers at least 60\% of the cell.
 
+\emph{Image analysis} (\texttt{notebooks/01\_image\_analysis.ipynb}, dev only,
+Fig.~\ref{fig:analysis}). Images are 8-bit grayscale (stored as 3-channel JPEG and
+converted once by \texttt{data.load\_image}) with intensities over the full 0--255 range.
+Findings and the design decision each led to:
+(1)~a typical cell has a bimodal histogram, dark busbars and frame near 15 and the cell
+near 150, with defects in between, so a single global threshold separates the cell from
+the frame better than from the defects $\rightarrow$ compare global, Otsu and adaptive
+thresholds and mask out the frame (Sec.~\ref{sec:roi});
+(2)~black-core cells are almost entirely dark, so their histogram is a single spike near 0
+$\rightarrow$ contrast stretching by percentiles rather than equalization, which
+spreads that spike over the whole range and amplifies noise;
+(3)~row profiles show four deep, regular dips (busbars) and a darker border
+$\rightarrow$ busbars must be excluded or notched;
+(4)~the centred log spectrum has strong energy on the axes from the grid pattern
+$\rightarrow$ a busbar notch filter is worth testing;
+(5)~the dark grain texture of multicrystalline cells looks like small defects
+$\rightarrow$ smoothing and an area filter;
+(6)~downsampling to $256^2$ keeps large defects and busbars but blurs finger breaks, and
+16 gray levels keep the structure while 8 or fewer band. Measured on all dev images
+with both baselines (\texttt{src/resolution\_study.py}), half resolution leaves IoU at
+0.273, halves the Otsu baseline's count error (93.0 to 49.5) and its run time, and 64 gray
+levels change nothing; the lowest settings we tested (half resolution, 64 levels) still
+solve the task at baseline level. $\rightarrow$ we keep full resolution and 256 levels,
+because the thin defects we most want are only 1--3 pixels wide.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/image_analysis.png}
+\caption{Image analysis on dev cells: a typical cell and a black-core cell with their
+histograms; the row profile (busbar dips); the centred log-magnitude spectrum; 8 gray
+levels; and resolution reduced from $1024^2$ to $128^2$.}
+\label{fig:analysis}
+\end{figure}
+
 \emph{Metrics} (\texttt{src/metrics.py}, tested on hand-worked arrays). The primary metric
 is per-image box-union IoU: all ground-truth boxes and all predicted boxes are rasterised
 into two masks and compared, so no box matching is needed and spurious boxes are
@@ -77,6 +118,15 @@ counted at threshold 0.3 (thin cracks have loose boxes) and 0.5, summed over all
 Count error is $|n_{\text{pred}}-n_{\text{gt}}|$ per image. We report means over the split.
 
 \section{Method}
+\subsection{Data preparation and baselines}
+One loader (\texttt{data.load\_image}) reads every image, converts BGR to grayscale and
+checks for \texttt{uint8}; no stage reloads images. The ground truth is the dataset's own
+boxes, so no labelling was needed. Controlled degradation (\texttt{data.add\_noise})
+adds Gaussian, salt-and-pepper, speckle or Poisson noise with a fixed seed; it feeds the
+PSNR study (Sec.~\ref{sec:restoration}) and the robustness test (Sec.~\ref{sec:noise}).
+Baseline~1 thresholds the raw image at 127; Baseline~2 applies Otsu and one $3\times3$
+opening. Every result below is reported against both.
+
 \subsection{Pipeline design}
 All three pipelines share one data flow (Fig.~\ref{fig:pipeline}): a \texttt{uint8}
 image passes through optional enhancement, restoration and frequency stages that each
@@ -94,13 +144,24 @@ threshold). Pipeline C adds background flattening, a frequency-domain busbar not
 decision rule. A NumPy cell-region mask (Sec.~\ref{sec:roi}) limits every pipeline to the
 cell itself.
 
-\begin{figure}[t]
+\begin{figure*}[t]
 \centering
-\includegraphics[width=0.78\linewidth]{figures/pipeline_a_tuned.png}
-\caption{Final pipeline (tuned Pipeline A), generated from its config. Arrows give the
-array type passed between stages. Diagrams of B and C are in \texttt{report/figures/}.}
+\includegraphics[height=7.2cm]{figures/pipeline_a_tuned.png}\hfill
+\includegraphics[height=7.2cm]{figures/pipeline_b.png}\hfill
+\includegraphics[height=7.2cm]{figures/pipeline_c.png}
+\caption{Block diagrams generated from the configs (\texttt{src/block\_diagrams.py}):
+the final pipeline (tuned A, left), Pipeline B (centre) and Pipeline C (right). Each
+arrow gives the array passed between stages: \texttt{uint8} 0--255 into and out of every
+image stage, \texttt{bool} 0/1 masks after segmentation and morphology, and boxes,
+count and area after measurement.}
 \label{fig:pipeline}
-\end{figure}
+\end{figure*}
+
+Every member implemented at least two core operators in NumPy and compared them with
+OpenCV, scikit-image or SciPy on random images with \texttt{np.array\_equal} or the
+maximum absolute difference, and on a $3\times3$ or $5\times5$ example worked by hand
+(Appendix, Table~\ref{tab:numpy}). Every neighbourhood operation states its border mode,
+and the NumPy and library calls use the same one (reflect-101 unless stated).
 
 \subsection{Enhancement}
 % Written by Yousef Elhusseiny (enhancement study), condensed for the paper.
@@ -146,7 +207,7 @@ Fig.~\ref{fig:enh} shows the five methods on one cell.
 \caption{The five enhancement methods on dev image img000078.}\label{fig:enh}
 \end{figure}
 
-\subsection{Restoration and frequency domain}
+\subsection{Restoration and frequency domain}\label{sec:restoration}
 % Written by Omar Hany Elazab (restoration and frequency domain), condensed for the paper.
 EL images carry sensor grain, impulse noise and strong periodic busbars and fingers, all of
 which produce false defect fragments after thresholding. We implemented in NumPy
@@ -159,22 +220,31 @@ sharp cut-off causes Gibbs ringing. A busbar notch finds the 4 strongest peaks o
 spectrum outside the DC disc and zeroes small discs around each peak and its symmetric
 partner (Fig.~\ref{fig:notch}).
 
-\begin{table}[t]\centering\small
-\caption{Mean PSNR (dB) on 100 dev images, seed 0: Gaussian $\sigma=25$, salt-and-pepper
-$p=0.15$, speckle $\sigma^2=0.3$, Poisson $\lambda=30$.}\label{tab:psnr}
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{lcccc}\toprule
-Filter & Gauss. & S\&P & Speckle & Poisson\\\midrule
-None (noisy) & 21.1 & 12.9 & 21.7 & 23.0\\
-Arithmetic mean & 28.5 & 21.2 & 28.8 & \textbf{30.2}\\
-Geometric mean & 28.1 & 13.4 & 26.3 & 28.4\\
-Median & 28.2 & \textbf{34.3} & 27.8 & 29.0\\
-Alpha-trimmed ($d=2$) & \textbf{28.8} & 24.6 & \textbf{28.8} & 30.2\\\bottomrule
+\begin{table*}[t]\centering\small
+\caption{Mean PSNR (dB) of every restoration filter ($3\times3$) on 100 dev images, seed 0,
+for Gaussian ($\sigma$), salt-and-pepper (density), speckle (variance) and Poisson
+(peak) noise. Best filter per column in bold; MSE $=255^2\,10^{-\mathrm{PSNR}/10}$.}
+\label{tab:psnr}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lcccccccc}\toprule
+Filter & G 10 & G 25 & S\&P 0.05 & S\&P 0.15 & Sp 0.1 & Sp 0.3 & P 30 & P 100\\\midrule
+None (noisy) & 28.9 & 21.1 & 17.7 & 12.9 & 31.1 & 21.7 & 23.0 & 28.2\\
+Arithmetic mean & 34.4 & 28.5 & 26.4 & 21.2 & 35.6 & 28.8 & \textbf{30.2} & 34.1\\
+Geometric mean & 34.4 & 28.1 & 17.1 & 13.4 & 35.1 & 26.3 & 28.4 & 33.4\\
+Harmonic mean & 33.8 & 27.3 & 17.1 & 13.4 & 34.6 & 24.1 & 27.1 & 32.7\\
+Contraharm. $Q{=}{+}1.5$ & 30.3 & 22.5 & 13.1 & 8.8 & 33.6 & 25.7 & 26.2 & 31.5\\
+Contraharm. $Q{=}{-}1.5$ & 33.1 & 26.3 & 17.1 & 13.4 & 33.9 & 22.3 & 25.7 & 31.7\\
+Median & 34.4 & 28.2 & \textbf{39.8} & \textbf{34.3} & 35.0 & 27.8 & 29.0 & 33.2\\
+Max & 22.7 & 15.9 & 10.2 & 6.2 & 24.1 & 17.6 & 17.8 & 21.9\\
+Min & 25.4 & 19.9 & 16.9 & 13.4 & 24.3 & 16.5 & 18.4 & 22.4\\
+Midpoint & 31.7 & 25.3 & 15.3 & 12.1 & 33.0 & 26.1 & 27.4 & 31.4\\
+Alpha-trimmed $d{=}2$ & \textbf{34.7} & \textbf{28.8} & 32.8 & 24.6 & \textbf{35.7} & \textbf{28.8} & 30.2 & \textbf{34.1}\\
+\bottomrule
 \end{tabular}
-\end{table}
+\end{table*}
 
 \emph{PSNR study.} Four noise types at two levels each were added to 100 dev images
-(Table~\ref{tab:psnr} shows the stronger level; all 88 results are logged). For
+(Table~\ref{tab:psnr}; all 88 results are logged). For
 salt-and-pepper noise the median wins by a wide margin (+13.3 dB over the mean at
 $p=0.05$, +13.0 dB at $p=0.15$). For Gaussian, speckle and Poisson noise the mean, median
 and alpha-trimmed mean are within 0.4--1.3 dB, and the alpha-trimmed mean is best in five of
@@ -200,7 +270,16 @@ maximises the between-class variance
 \begin{equation}
 \sigma_B^2(T)=\omega_0(T)\,\omega_1(T)\,\bigl(\mu_0(T)-\mu_1(T)\bigr)^2
 \end{equation}
-over the 256-bin histogram. Adaptive thresholding compares each pixel with the mean of its
+over the 256-bin histogram. \emph{Worked example} (printed by
+\texttt{test\_otsu\_hand\_worked\_three\_levels}): a $4\times4$ image with four pixels at
+10, eight at 50 and four at 240. For $T\in[10,49]$, $\omega_0=4/16$, $\mu_0=10$,
+$\omega_1=12/16$, $\mu_1=113.3$ and $\sigma_B^2=2002$; for $T\in[50,239]$,
+$\omega_0=12/16$, $\mu_0=36.7$, $\omega_1=4/16$, $\mu_1=240$ and $\sigma_B^2=7752$, so
+$T=50$ and the code returns 50. The same check for the metrics: an all-zero $2\times2$
+image with one pixel changed to 10 has MSE $=100/4=25$ and PSNR $=10\log_{10}(255^2/25)
+=34.15$~dB, which \texttt{metrics.psnr} reproduces. With zero padding a $3\times3$ kernel
+on an $N\times N$ image gives $(N-3+2)/1+1=N$ outputs, so every filter keeps the image
+size. Adaptive thresholding compares each pixel with the mean of its
 $b\times b$ neighbourhood minus a constant $C$. For edges we implement correlation in NumPy
 (identical to \texttt{cv2.filter2D} for every kernel shape and border mode) and the Sobel
 magnitude $\sqrt{G_x^2+G_y^2}$, identical to \texttt{cv2.Sobel}; Prewitt, Roberts, the
@@ -232,21 +311,51 @@ than \texttt{max\_aspect}; each remaining region gives a box, and their number i
 
 \section{Experiments}
 \subsection{Protocol}
-Every study changes one factor from a fixed reference and runs on all 3,150 dev images
+All runs use Python 3 with pinned NumPy, OpenCV, scikit-image and SciPy versions
+(\texttt{requirements.txt}), on a 2-core CPU without GPU; every random choice (splits,
+samples, noise) has a fixed seed. Every study changes one factor from a fixed reference and runs on all 3,150 dev images
 (or a stated seeded sample) on two CPU cores; every run is a row in
 \texttt{experiments/experiment\_log.csv}. Tuning uses coordinate descent on a seeded
 600-image dev sample with a rule fixed beforehand: highest box-union IoU, and within
 0.005 IoU the highest F1 at 0.3, then the lowest count error. The selected pipeline is then
-confirmed on the full dev set. The test images were opened once, for the final row of
-Table~\ref{tab:main}.
+confirmed on the full dev set. No parameter or method was chosen on the test images. They were
+first opened for the single final run (Table~\ref{tab:main}); afterwards the frozen final
+pipeline and the two baselines were re-evaluated on them to write the per-image table and
+the failure analysis required by the brief (Sec.~\ref{sec:results}); the final pipeline's
+numbers are identical to the first run.
+
+\emph{Tuning coverage} (one factor at a time from a fixed reference, dev):
+smoothing kernel, mean/Gaussian $3,5,7$ (Yousef); cutoff $D_0=30,60,120$ for ideal,
+Butterworth and Gaussian low-pass (Omar); threshold method global/Otsu/adaptive (Mohamed);
+structuring element square/disk of size $3,5,7$ (Abdelrahman); and coordinate descent over
+all stages of Pipelines A--C (Mohamed).
 
 \subsection{Segmentation study}
-With Pipeline A's preprocessing fixed, Otsu matched global thresholding on IoU (0.273)
+\begin{table}[t]\centering\small
+\caption{Threshold methods and edge detectors in Pipeline A (dev, 3,150 images; before
+the cell mask). P, R, F1 at IoU 0.3.}\label{tab:seg}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lccccc}\toprule
+Method & IoU & P & R & F1 & CE\\\midrule
+Global ($T$ fixed) & 0.273 & 0.006 & 0.250 & 0.013 & 64.7\\
+Otsu & 0.273 & 0.007 & 0.215 & \textbf{0.013} & \textbf{51.7}\\
+Adaptive mean & 0.188 & 0.003 & \textbf{0.607} & 0.006 & 322.2\\
+Otsu, busbars removed & \textbf{0.301} & 0.005 & 0.235 & 0.010 & 79.3\\\midrule
+Sobel & 0.061 & 0.001 & 0.090 & 0.002 & 180.5\\
+Prewitt & 0.061 & 0.001 & 0.090 & 0.002 & 179.3\\
+Roberts & 0.057 & 0.001 & 0.080 & 0.001 & 195.5\\
+LoG & 0.062 & 0.001 & 0.125 & 0.001 & 392.7\\
+Line masks & 0.029 & 0.000 & 0.010 & 0.000 & 233.6\\\bottomrule
+\end{tabular}
+\end{table}
+Table~\ref{tab:seg}. With Pipeline A's preprocessing fixed, Otsu matched global thresholding on IoU (0.273)
 with the best F1 (0.013) and the lowest count error (51.7, against 93.0 for the Otsu
 baseline). Adaptive thresholding found the most defects (recall 0.61) but marked so much
 texture that precision collapsed. All gradient and LoG detectors failed (IoU 0.03--0.06):
 their strongest response is on busbars, fingers and the cell border, not on defect
-interiors.
+interiors. Removing the Hough-detected busbars raises IoU to 0.301 but also count error,
+because the removed busbar strips split dark regions. Otsu was kept as the threshold of
+Pipeline A.
 
 \subsection{Tuning and the whole-cell failure}
 Tuning first drove the minimum region area to its upper limit and raised F1 to 0.24 with a
@@ -259,7 +368,20 @@ every false region is small texture. On the 600-image sample the tuned pipelines
 IoU 0.188 / 0.180 / 0.186 and F1 0.208 / 0.204 / 0.121 (A / B / C); by the rule A is
 selected (C is within 0.005 IoU but has far lower F1), and it is also 6--7$\times$ faster.
 On the full dev set A keeps 81\% precision; its IoU is lower than the baselines' because it
-no longer covers the whole cell.
+no longer covers the whole cell (Table~\ref{tab:tune}).
+
+\begin{table}[t]\centering\small
+\caption{Tuned pipelines on the 600-image selection sample and the selected pipeline on
+the full dev set. Time per image with two runs sharing 2 cores.}\label{tab:tune}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lcccccc}\toprule
+& Images & IoU & P & R & F1 & Time\\\midrule
+A tuned & 600 & \textbf{0.188} & 0.785 & 0.120 & \textbf{0.208} & 0.11 s\\
+B tuned & 600 & 0.180 & 0.826 & 0.117 & 0.204 & 0.73 s\\
+C tuned & 600 & 0.186 & 0.122 & 0.120 & 0.121 & 0.81 s\\\midrule
+A tuned & 3,150 & 0.194 & 0.810 & 0.120 & 0.209 & 0.12 s\\\bottomrule
+\end{tabular}
+\end{table}
 
 \begin{table}[t]
 \centering
@@ -282,8 +404,22 @@ A untuned & 0.273 & 0.007 & 0.214 & 0.013 & 51.7\\
 \end{tabular}
 \end{table}
 
-\subsection{Robustness to noise}
-\NoiseText{} The spread across seeds is below 0.001 for every metric. Noise does not
+\subsection{Robustness to noise}\label{sec:noise}
+Gaussian noise ($\sigma=5,15,30$ gray levels, seeds 0, 1, 2) is added before the final
+pipeline (Table~\ref{tab:noise}); the spread across seeds is below 0.001 for every metric.
+
+\begin{table}[t]\centering\small
+\caption{Final pipeline under Gaussian noise, mean $\pm$ std over 3 seeds.}\label{tab:noise}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lcccc}\toprule
+& \multicolumn{2}{c}{Dev (3,150)} & \multicolumn{2}{c}{Test (1,000)}\\
+$\sigma$ & IoU & F1 & IoU & F1\\\midrule
+0 (clean) & 0.194 & 0.209 & 0.174 & 0.185\\
+5 & 0.232$\pm$.000 & 0.247$\pm$.000 & 0.181$\pm$.000 & 0.194$\pm$.000\\
+15 & 0.234$\pm$.000 & 0.248$\pm$.001 & 0.189$\pm$.000 & 0.202$\pm$.000\\
+30 & 0.235$\pm$.000 & 0.249$\pm$.000 & 0.192$\pm$.000 & 0.204$\pm$.000\\\bottomrule
+\end{tabular}
+\end{table} Noise does not
 hurt the final pipeline: on both splits any noise raises precision and recall slightly,
 and most of the change already happens at $\sigma=5$ (larger on dev than on test). We did
 not investigate the cause; the step at the smallest $\sigma$ suggests noise changes how
@@ -319,7 +455,92 @@ probably because the area filter afterwards removes what either order leaves. In
 baseline, full dev) a larger opening removes more texture: count error falls from 93.0
 (square 3) to 46.9 (disk 7) and F1 rises from 0.008 to 0.014.
 
-\subsection{Failure analysis}
+\section{Results and failure analysis}\label{sec:results}
+\subsection{Test set}
+Table~\ref{tab:test} gives the per-image statistics on the 1,000 test images
+(per-image values for all three methods in \texttt{experiments/test\_per\_image.csv}).
+The baselines reach a higher mean IoU than the final pipeline: they mark most of the cell
+on every image, so their box union overlaps the large defects, and only one image scores
+0. That is the whole-cell effect of Sec.~\ref{sec:roi} again, not detection: their
+precision is below 0.4\% and they report 94 and 1,231 spurious regions per image. The
+final pipeline reports few boxes, 86\% of them correct, scores 0 on 788 images (it misses
+their defects) and 1.0 on 9. A complex pipeline that does not beat the baseline on the
+primary metric is a finding: box-union IoU alone cannot tell covering a cell from finding
+its defect, so we read it together with precision and count error.
+
+\begin{table}[t]\centering\small
+\caption{Test split (1,000 images), per-image box-union IoU and detection at IoU 0.3.
+Time is per image on one CPU core, without loading.}\label{tab:test}
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{lccc}\toprule
+& Baseline 1 & Baseline 2 & \textbf{Final A}\\\midrule
+IoU mean $\pm$ std & 0.218$\pm$0.344 & 0.218$\pm$0.344 & 0.174$\pm$0.360\\
+Best image (IoU) & img022013 (.99) & img022013 (.99) & img010490 (1.0)\\
+Worst image (IoU) & img010490 (0) & img010490 (0) & img003712 (0)\\
+Precision & 0.000 & 0.004 & \textbf{0.865}\\
+Recall & \textbf{0.310} & 0.200 & 0.104\\
+F1 & 0.001 & 0.007 & \textbf{0.185}\\
+Count error & 1231.4 & 94.1 & \textbf{1.57}\\
+Time / image & 0.07 s & 0.06 s & 0.14 s\\\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.9\textwidth]{figures/stages_success.png}
+\caption{Every stage of the final pipeline on a black-core cell (dev img001330): input,
+contrast stretch and Gaussian 7, Otsu inside the cell mask, disk-7 opening, and the
+final box (red) against ground truth (green), IoU 0.92. Opening removes the thin busbar
+fragments; the large core survives the area filter as one region.}
+\label{fig:stages}
+\end{figure*}
+
+\subsection{Failure analysis on the test set}
+\texttt{src/failure\_report.py} puts every test image with IoU below 0.3 into one
+category (Table~\ref{tab:cats}) and draws every stage for an example of each
+(Fig.~\ref{fig:testfail}); we inspected the 20 worst (\texttt{experiments/test\_failures.csv}).
+\emph{Small or thin defects} (693 images, 19 of the 20 worst): finger interruptions and
+cracks are a few pixels wide and barely darker than the grain. Otsu marks them only in
+fragments, the $7$~px disk opening removes what is thinner than the disk, and the
+51,200~px area filter removes the rest. \emph{Large defects missed} (95): thick lines and faint
+dislocations are large but low-contrast, so they segment as small pieces that the area
+filter removes. \emph{Box mismatch} (26): uneven illumination (bright vertical stripes
+between fingers) makes Otsu mark half the cell, and the merged region gives one oversized
+box. There were no false alarms on defect-free cells.
+
+\emph{Most common failure and fix.} The most common failure is small, thin defects, caused
+by the segmentation stage (one global threshold cannot separate faint lines from texture)
+and finished by the area filter. A concrete fix is a second, line-shaped branch: a
+black-hat transform with a short vertical line element (finger breaks run across the
+fingers), the line masks we already implement, and a separate, low area limit for
+elongated regions, merged with the current large-region branch. We did not have time to
+test it.
+
+\begin{table}[t]\centering\small
+\caption{Failure categories of the final pipeline on the test split (IoU $<0.3$).}\label{tab:cats}
+\begin{tabular}{lrr}\toprule
+Category & Images & Of the 20 worst\\\midrule
+Small or thin defects & 693 & 19\\
+Large defect missed & 95 & 1\\
+Box mismatch & 26 & 0\\
+False alarm & 0 & 0\\
+\midrule
+Failed (IoU $<0.3$) & 814 / 1,000 & 20\\\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.9\textwidth]{figures/test_failures.png}
+\caption{One test image per failure category, with every stage of the final pipeline:
+input, contrast stretch and Gaussian smoothing, Otsu mask inside the cell, opening, and
+final boxes (red) against ground truth (green). Top: finger interruptions and a crack
+vanish after segmentation. Middle: faint thick lines and dislocation segment as small
+pieces. Bottom: bright stripes make Otsu mark half the cell.}
+\label{fig:testfail}
+\end{figure*}
+
+\subsection{Recall per class (dev)}
 \texttt{src/failure\_analysis.py} runs the final pipeline on every dev image and checks
 each in-scope ground-truth box for a predicted box with IoU $\geq0.3$
 (Table~\ref{tab:fail}). The result is plain: the final pipeline is a black-core detector.
@@ -354,6 +575,27 @@ core is found; the other defects are smaller than the minimum region area.}
 \label{fig:qual}
 \end{figure}
 
+\section{Deployment}
+The final configuration is one file, \texttt{configs/tuned/pipeline\_a.yaml}.
+\texttt{python -m src.run\_pipeline --image cell.jpg --config ...} loads a raw image,
+runs every stage, saves each intermediate image and the box overlay, and prints the count,
+boxes, area and decision. \texttt{python -m src.main\_experiment --split test --final}
+reproduces the test metrics in one command. The Gradio app (\texttt{app/app.py}) shows
+every stage, the predicted boxes and, if an annotation is given, the ground truth, IoU and
+count error; a recording is in \texttt{report/}. On one CPU core the final pipeline takes
+155 ms per $1024^2$ image (enhancement 110 ms, segmentation and cell mask 8 ms, morphology
+6 ms, measurement 30 ms, mean over 100 dev images), and 2.4 minutes for the 1,000 test
+images, well under the 10-minute limit on a free Colab CPU.
+
+\section{Limitations, ethics and future work}
+SolarScan is a course project, not an inspection tool. It finds large dark regions,
+mainly black cores, and misses 90\% of defects, nearly all thin or small; a factory must
+not use it to pass cells. Results come from one dataset and one camera type; we did not
+test other EL systems, and the test sample is 1,000 of 19,150 images. Box-union IoU can be
+satisfied by covering the cell, so it must be read with precision and count error. The
+data are public images of solar cells with no personal information. Future work: the
+line-shaped branch above, a busbar-aware threshold, and testing on a second EL dataset.
+
 \section{Conclusion}
 A training-free pipeline of course-level operators localizes large EL defects reliably
 once two traps are avoided: thresholding the dark frame outside the cell, and trusting a
@@ -363,15 +605,24 @@ small defects: the area filter that removes texture also removes short finger br
 thin cracks. Detecting those needs a line-shaped prior along the finger direction or a
 learned verifier, which we leave to future work.
 
-\section*{Contributions}
-\small
-\begin{tabular}{@{}p{0.3\linewidth}p{0.64\linewidth}@{}}
-Mohamed Alaa & Tech lead; segmentation (Otsu, Sobel, edges, Hough, cell mask); pipeline
-wiring, scaling, tuning, main experiment, test run, failure analysis, report.\\
-Abdelrahman Wanas & Data, splits, metrics, baselines; morphology, evaluation, demo app.\\
-Yousef Elhusseiny & Enhancement (convolution, histogram equalization) and its study.\\
-Omar Hany Elazab & Restoration (median), frequency domain (Butterworth, notch), PSNR study.\\
+\section*{Use of AI tools}
+As the course rules require, we state that an AI coding assistant (Claude, Anthropic) was
+used by the tech lead throughout the project: to draft and review code, tests and
+experiment scripts, to run experiments, and to draft and edit parts of this report and
+the slides. It was a help, not an author: every member reviewed the code of their own work
+package and is responsible for it and able to explain it, and every number in this report
+comes from a logged run in the repository.
+
+\section*{Team contributions}
+\begin{table*}[h]\centering\small
+\begin{tabular}{p{2.7cm}p{4.3cm}p{4.7cm}p{4.7cm}}\toprule
+Member & Work package & Main files & Experiments run\\\midrule
+Mohamed Alaa & Tech lead (roles 1, 5): problem, structure, integration, reviews, final selection; segmentation & \texttt{pipeline.py}, \texttt{segmentation.py}, \texttt{tune.py}, \texttt{main\_experiment.py}, configs, \texttt{failure\_*.py} & threshold and detector studies, tuning of A--C, noise test, final test run, failure analysis\\
+Abdelrahman Wanas & Data, metrics, baselines (role 2); morphology and evaluation (role 6) & \texttt{data.py}, \texttt{metrics.py}, \texttt{morphology.py}, \texttt{evaluate.py}, \texttt{run\_pipeline.py}, \texttt{app/} & baselines, structuring-element study, Ablation 4\\
+Yousef Elhusseiny & Enhancement (role 3) & \texttt{enhancement.py}, \texttt{enhancement\_study.py} & enhancement comparison, kernel-size study, flattening ablation\\
+Omar Hany Elazab & Restoration and frequency domain (role 4) & \texttt{restoration.py}, \texttt{frequency.py}, \texttt{psnr\_study.py}, \texttt{frequency\_studies.py} & PSNR study, cutoff study, Ablations 2 and 3\\\bottomrule
 \end{tabular}
+\end{table*}
 
 \begin{thebibliography}{9}\small
 \bibitem{pvelad} B.~Su, Z.~Zhou, H.~Chen, ``PVEL-AD: A large-scale open-world dataset for
@@ -382,4 +633,28 @@ Pearson, 2018.
 \bibitem{otsu} N.~Otsu, ``A threshold selection method from gray-level histograms,''
 \emph{IEEE Trans. Syst., Man, Cybern.}, vol.~9, no.~1, pp.~62--66, 1979.
 \end{thebibliography}
+
+\onecolumn
+\appendix
+\section*{Appendix: NumPy implementations and hand-worked checks}
+\begin{table}[h]\centering\small
+\caption{Operators written in NumPy, the library function each is compared with, and the
+hand-worked example. All checks are tests in \texttt{tests/} and run in CI on every push.}
+\label{tab:numpy}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{>{\raggedright}p{2.8cm}>{\raggedright}p{4.0cm}>{\raggedright}p{4.6cm}>{\raggedright\arraybackslash}p{4.8cm}}\toprule
+Owner & NumPy operator & Library reference & Hand-worked example\\\midrule
+Mohamed Alaa & Otsu threshold & scikit-image \texttt{threshold\_otsu}, OpenCV \texttt{threshold} & $4\times4$ image, two and three gray levels\\
+& Adaptive mean threshold & OpenCV \texttt{adaptiveThreshold} & $3\times3$ image\\
+& Correlation, Sobel, Laplacian & OpenCV \texttt{filter2D}, \texttt{Sobel}, \texttt{Laplacian}, all border modes & vertical and diagonal edge\\
+& 8-connected labelling & OpenCV \texttt{connectedComponents} & small masks in \texttt{test\_pipeline.py}\\
+Abdelrahman Wanas & MSE, PSNR, IoU & formulas of the brief & $3\times3$ arrays and empty masks\\
+& Erosion, dilation & OpenCV \texttt{erode}, \texttt{dilate} (reflect-101) & $5\times5$ square and disk\\
+& Hole filling & SciPy \texttt{binary\_fill\_holes} & $5\times5$ ring\\
+Yousef Elhusseiny & Convolution (mean, Gaussian) & OpenCV \texttt{filter2D} & $3\times3$ mean, zero padding (\texttt{report/mean\_filter\_calculations.md})\\
+& Histogram equalization & OpenCV \texttt{equalizeHist} & small image and a constant image\\
+Omar Hany Elazab & Median filter & OpenCV \texttt{medianBlur} & $5\times5$ and $3\times3$\\
+& Butterworth low-pass & explicit loop over $D(u,v)$ & three frequency points\\\bottomrule
+\end{tabular}
+\end{table}
 \end{document}
