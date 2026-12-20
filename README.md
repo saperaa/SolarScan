@@ -101,14 +101,18 @@ python -m app.app --config configs/tuned/pipeline_a.yaml
 Evaluation writes per-image metrics and a summary under the ignored `experiments/runs/`
 directory. Use the held-out test manifest only for the final evaluation.
 
-Reproduce the final test metrics in one command (the run is refused if the log already
-holds a complete test run):
+Reproduce the final test metrics in one command (prints mean IoU 0.174, F1 @ 0.3 0.185,
+count error 1.571 and writes the per-image table; nothing is tuned or logged):
 
 ```bash
-python -m src.main_experiment --config configs/tuned/pipeline_a.yaml --split test --final \
+python -m src.evaluate --config configs/tuned/pipeline_a.yaml --ids-file data/splits/test.txt \
   --image-dir path/to/test/JPEGImages --annotation-dir path/to/test/Annotations \
-  --author <github-username> --workers 2
+  --output-dir experiments/test_eval/pipeline_a
 ```
+
+The logged final run with the noise levels and seeds was made once with
+`python -m src.main_experiment --config configs/tuned/pipeline_a.yaml --split test --final`;
+it refuses to run again once the log holds a complete test run.
 
 ## Results
 
