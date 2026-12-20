@@ -459,3 +459,24 @@ def test_convolve2d_1024_timing_smoke():
     assert result.shape == image.shape
     assert result.dtype == np.float64
     assert np.isfinite(result).all()
+
+
+@pytest.mark.parametrize("border", ["zero", "replicate", "reflect"])
+def test_separable_convolve_equals_2d_convolution(border):
+    from src.enhancement import convolve2d, separable_convolve
+    rng = np.random.default_rng(0)
+    image = rng.integers(0, 256, (31, 27), dtype=np.uint8)
+    g = np.exp(-(np.arange(-3, 4) ** 2) / 2.0)
+    g /= g.sum()
+    np.testing.assert_allclose(separable_convolve(image, g, border),
+                               convolve2d(image, np.outer(g, g), border), atol=1e-9)
+
+
+def test_gaussian_filter_matches_opencv_gaussian_blur():
+    from src.enhancement import gaussian_filter
+    rng = np.random.default_rng(1)
+    image = rng.integers(0, 256, (40, 40), dtype=np.uint8)
+    expected = cv2.GaussianBlur(image.astype(np.float64), (7, 7), 1.0,
+                                borderType=cv2.BORDER_REFLECT_101)
+    got = gaussian_filter(image, 7, 1.0)
+    assert np.abs(got.astype(int) - np.round(expected)).max() <= 1

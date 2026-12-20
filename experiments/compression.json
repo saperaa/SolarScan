@@ -1,0 +1,10 @@
+{
+  "images": 3150,
+  "split": "dev",
+  "raw_bits": 3023044608,
+  "rle_bits": 59040128,
+  "huffman_bits": 19719222,
+  "ratio_rle": 51.2,
+  "ratio_rle_huffman": 153.3,
+  "lossless": true
+}

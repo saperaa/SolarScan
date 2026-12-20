@@ -1,0 +1,7 @@
+{
+  "images": 3150,
+  "identical_outputs": 3150,
+  "mean_time_2d_s": 0.1287,
+  "mean_time_separable_s": 0.0801,
+  "speedup": 1.61
+}

@@ -135,6 +135,16 @@ and 7) and `experiments/README.md` for the full studies, ablations and failure a
 Deliverables in `report/`: `report.pdf`, `SolarScan_Final_Presentation.pptx`,
 `SolarScan_Demo.mp4` (recorded walkthrough; the live demo is `python -m app.app`).
 
+## Beyond the requirements (bonus)
+
+| Item | Evidence | Command |
+|------|----------|---------|
+| Unit tests with CI | 356 tests + flake8 in GitHub Actions on every push | `pytest -q` |
+| Deployed public demo | https://solarscan-taupe.vercel.app (code on the `website` branch) | — |
+| Second dataset (ELPV, 2,624 cells) | `experiments/elpv_results.csv`; accuracy 0.69, F1 0.44, mono-Si precision 0.94 | `python -m src.generalization --elpv-dir <elpv>/src/elpv_dataset/data` |
+| Lossless compression of the output mask | `experiments/compression.json`: RLE ratio 51.2, RLE + Huffman 153.3 (3,150 dev masks) | `python -m src.compression --image-dir <trainval JPEGImages>` |
+| Speed optimization | `experiments/speed_benchmark.json`: separable Gaussian, identical outputs on 3,150 dev images, 1.61× faster | `python -m src.speed_benchmark --image-dir <trainval JPEGImages>` |
+
 ## Team
 
 See [`docs/roles.md`](docs/roles.md). Workflow rules: [`CONTRIBUTING.md`](CONTRIBUTING.md).
