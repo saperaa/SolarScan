@@ -251,6 +251,11 @@ ENHANCEMENT_OPS = {
     "median": lambda img, p: enhancement.median_smooth(img, int(_op(p, "ksize"))),
     "flatten_background": lambda img, p: enhancement.flatten_background(
         img, int(_op(p, "ksize"))),
+    "negative": lambda img, p: enhancement.negative(img),
+    "log": lambda img, p: enhancement.log_transform(img),
+    "laplacian_sharpen": lambda img, p: enhancement.laplacian_sharpen(
+        img, float(_op(p, "alpha", 1.0))),
+    "gradient_sharpen": lambda img, p: enhancement.gradient_sharpen(img),
 }
 
 RESTORATION_OPS = {

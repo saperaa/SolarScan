@@ -202,6 +202,26 @@ raised F1 to 0.023 and cut count error to 29.0) helped more than any enhancement
 which is why the tuned pipeline smooths harder and filters small regions.
 Fig.~\ref{fig:enh} shows the five methods on one cell.
 
+The remaining methods of the brief were run on the same reference and the full dev split
+(\texttt{src/enhancement\_extra\_study.py}; Fig.~\ref{fig:enhmethods} shows each with its
+histogram). The \emph{negative} turns dark defects bright, so with a dark-object threshold
+it marks the background instead (IoU 0.071, F1 0.006). The \emph{log} transform compresses
+the bright cell into a narrow peak and changes little (F1 0.013, count error 49.2).
+\emph{Laplacian} and \emph{gradient sharpening} after smoothing amplify the grain and the
+finger edges (count error 70.2 and 82.5, F1 0.010 and 0.008), so sharpening hurts this
+task. A $5\times5$ \emph{median} instead of the Gaussian gives F1 0.015 and count error
+44.9, slightly better than the $5\times5$ Gaussian (0.013, 51.7) but seven times slower,
+which with the kernel-size study is why the final pipeline uses a larger Gaussian.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/enhancement_methods.png}
+\caption{Every spatial enhancement method of the brief on dev image img000336, each with
+its histogram: negative, log, gamma, contrast stretch, histogram equalization, mean,
+Gaussian and median smoothing, and Laplacian and gradient sharpening.}
+\label{fig:enhmethods}
+\end{figure*}
+
 \begin{figure}[t]\centering
 \includegraphics[width=\linewidth]{figures/enhancement_comparison.png}
 \caption{The five enhancement methods on dev image img000078.}\label{fig:enh}
@@ -582,10 +602,41 @@ runs every stage, saves each intermediate image and the box overlay, and prints 
 boxes, area and decision. \texttt{python -m src.main\_experiment --split test --final}
 reproduces the test metrics in one command. The Gradio app (\texttt{app/app.py}) shows
 every stage, the predicted boxes and, if an annotation is given, the ground truth, IoU and
-count error; a recording is in \texttt{report/}. On one CPU core the final pipeline takes
-155 ms per $1024^2$ image (enhancement 110 ms, segmentation and cell mask 8 ms, morphology
-6 ms, measurement 30 ms, mean over 100 dev images), and 2.4 minutes for the 1,000 test
-images, well under the 10-minute limit on a free Colab CPU.
+count error; a recording is in \texttt{report/}. On one CPU core the final pipeline took
+155 ms per $1024^2$ image before the speed optimization of Sec.~\ref{sec:bonus}
+(enhancement 110 ms, segmentation and cell mask 8 ms, morphology 6 ms, measurement 30 ms,
+mean over 100 dev images) and 2.4 minutes for the 1,000 test images, well under the
+10-minute limit on a free Colab CPU; after it, the Gaussian step is 2.6$\times$ faster.
+
+\section{Work beyond the requirements}\label{sec:bonus}
+\emph{Unit tests with continuous integration.} 356 tests (hand-worked examples, library
+comparisons, pipeline and tool tests) and flake8 run in GitHub Actions on every push and
+pull request; warnings are errors.
+
+\emph{Deployed public demo.} The pipelines also run behind a FastAPI service with a web
+front end at \url{https://solarscan-taupe.vercel.app}: a visitor uploads a cell image and
+sees every stage and the boxes of the final pipeline (code on the \texttt{website} branch).
+
+\emph{Second dataset.} The final pipeline, unchanged, was run on all 2,624 cells of ELPV
+\cite{elpv} ($300\times300$, another camera and other modules), which has a defect
+probability per cell and no boxes, so we test the decision ``any region found''
+against ``probability $\geq0.5$'' (\texttt{src/generalization.py}). On monocrystalline
+cells it keeps its precision (0.94) at low recall (0.22), as on PVEL-AD. On
+polycrystalline cells precision falls to 0.43 at recall 0.53: their dark grains survive
+the area filter. Overall accuracy is 0.69, no better than always answering ``good'', and
+F1 is 0.44. The method transfers for clean cells but not for multicrystalline texture.
+
+\emph{Lossless compression of the output.} The final binary mask is stored as row-major
+run lengths, then Huffman coded (\texttt{src/compression.py}, both written in NumPy and
+Python and checked by decoding bit for bit). Over the 3,150 dev masks, 3.02\,Gbit of raw
+masks become 59.0\,Mbit with run-length coding (ratio 51.2) and 19.7\,Mbit with
+run-length plus Huffman coding, code tables included (ratio 153.3).
+
+\emph{Speed optimization.} The 2D Gaussian is separable, so the $7\times7$ kernel is now
+applied as two 1D passes, 14 instead of 49 multiply-adds per pixel. Over all 3,150 dev
+images the final pipeline's boxes and masks are identical to the 2D version, and its mean
+time falls from 129 to 80 ms per image, a 1.61$\times$ speed-up
+(\texttt{src/speed\_benchmark.py}, \texttt{experiments/speed\_benchmark.json}).
 
 \section{Limitations, ethics and future work}
 SolarScan is a course project, not an inspection tool. It finds large dark regions,
@@ -617,7 +668,7 @@ comes from a logged run in the repository.
 \begin{table*}[h]\centering\small
 \begin{tabular}{p{2.7cm}p{4.3cm}p{4.7cm}p{4.7cm}}\toprule
 Member & Work package & Main files & Experiments run\\\midrule
-Mohamed Alaa & Tech lead (roles 1, 5): problem, structure, integration, reviews, final selection; segmentation & \texttt{pipeline.py}, \texttt{segmentation.py}, \texttt{tune.py}, \texttt{main\_experiment.py}, configs, \texttt{failure\_*.py} & threshold and detector studies, tuning of A--C, noise test, final test run, failure analysis\\
+Mohamed Alaa & Tech lead (roles 1, 5): problem, structure, integration, reviews, final selection; segmentation; bonus work & \texttt{pipeline.py}, \texttt{segmentation.py}, \texttt{tune.py}, \texttt{main\_experiment.py}, configs, \texttt{failure\_*.py}, \texttt{generalization.py}, \texttt{compression.py}, \texttt{speed\_benchmark.py} & threshold and detector studies, tuning of A--C, noise test, final test run, failure analysis, ELPV, compression, speed\\
 Abdelrahman Wanas & Data, metrics, baselines (role 2); morphology and evaluation (role 6) & \texttt{data.py}, \texttt{metrics.py}, \texttt{morphology.py}, \texttt{evaluate.py}, \texttt{run\_pipeline.py}, \texttt{app/} & baselines, structuring-element study, Ablation 4\\
 Yousef Elhusseiny & Enhancement (role 3) & \texttt{enhancement.py}, \texttt{enhancement\_study.py} & enhancement comparison, kernel-size study, flattening ablation\\
 Omar Hany Elazab & Restoration and frequency domain (role 4) & \texttt{restoration.py}, \texttt{frequency.py}, \texttt{psnr\_study.py}, \texttt{frequency\_studies.py} & PSNR study, cutoff study, Ablations 2 and 3\\\bottomrule
@@ -628,6 +679,10 @@ Omar Hany Elazab & Restoration and frequency domain (role 4) & \texttt{restorati
 \bibitem{pvelad} B.~Su, Z.~Zhou, H.~Chen, ``PVEL-AD: A large-scale open-world dataset for
 photovoltaic cell anomaly detection,'' \emph{IEEE Trans. Ind. Informat.}, 2022,
 doi:~10.1109/TII.2022.3162846.
+\bibitem{elpv} C.~Buerhop-Lutz, S.~Deitsch, A.~Maier, F.~Gallwitz, S.~Berger, B.~Doll,
+J.~Hauch, C.~Camus and C.~J.~Brabec, ``A benchmark for visual identification of defective
+solar cells in electroluminescence imagery,'' in \emph{Proc. EU PVSEC}, 2018,
+doi:~10.4229/35thEUPVSEC20182018-5CV.3.15. Images under CC BY-NC-SA 4.0.
 \bibitem{gonzalez} R.~C.~Gonzalez and R.~E.~Woods, \emph{Digital Image Processing}, 4th ed.
 Pearson, 2018.
 \bibitem{otsu} N.~Otsu, ``A threshold selection method from gray-level histograms,''

@@ -201,9 +201,41 @@ def mean_filter(img, ksize, border="reflect"):
     ).astype(np.uint8)
 
 
+def separable_convolve(img, kernel_1d, border):
+    """
+    Convolve with the outer product of ``kernel_1d`` with itself, as two 1D passes.
+
+    Same result as ``convolve2d(img, np.outer(k, k), border)`` for a symmetric kernel,
+    with 2k instead of k*k multiply-adds per pixel (speed optimization, bonus).
+    Input: 2D image. Output: float64 image. Border modes: zero, replicate, reflect.
+    """
+    if not isinstance(img, np.ndarray) or img.ndim != 2 or img.size == 0:
+        raise ValueError("img must be a nonempty 2D array")
+    k = np.asarray(kernel_1d, dtype=np.float64)
+    if k.ndim != 1 or k.size % 2 == 0:
+        raise ValueError("kernel_1d must be 1D with an odd length")
+    modes = {"zero": "constant", "replicate": "edge", "reflect": "reflect"}
+    if border not in modes:
+        raise ValueError("Invalid border mode")
+    pad = k.size // 2
+    padded = np.pad(img.astype(np.float64, copy=False), pad, mode=modes[border])
+    height, width = img.shape
+    flipped = k[::-1]
+    rows = np.zeros((height + 2 * pad, width), dtype=np.float64)
+    for col, weight in enumerate(flipped):
+        rows += weight * padded[:, col:col + width]
+    output = np.zeros((height, width), dtype=np.float64)
+    for row, weight in enumerate(flipped):
+        output += weight * rows[row:row + height, :]
+    return output
+
+
 def gaussian_filter(img, ksize, sigma, border="reflect"):
     """
     Apply Gaussian filtering to reduce image noise.
+
+    The 2D Gaussian is separable, so it is applied as two 1D passes
+    (``separable_convolve``); the result equals the 2D convolution.
 
     Input: uint8 image (0-255).
     Output: uint8 image (0-255).
@@ -219,15 +251,11 @@ def gaussian_filter(img, ksize, sigma, border="reflect"):
         ksize // 2 + 1
     )
 
-    xx, yy = np.meshgrid(ax, ax)
+    g = np.exp(-(ax**2) / (2 * sigma**2))
+    # Normalise so that the 2D kernel outer(g, g) sums to 1, as before.
+    g /= np.sqrt(np.outer(g, g).sum())
 
-    kernel = np.exp(
-        -(xx**2 + yy**2) / (2 * sigma**2)
-    )
-
-    kernel /= kernel.sum()
-
-    result = convolve2d(img, kernel, border)
+    result = separable_convolve(img, g, border)
 
     return np.clip(
         np.round(result), 0, 255
