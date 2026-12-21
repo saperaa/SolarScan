@@ -32,9 +32,12 @@ function formatMs(sec: number | null): string {
 
 export function DemoPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialPipe = ['a', 'b', 'c'].includes(searchParams.get('pipeline') || '')
-    ? (searchParams.get('pipeline') as PipelineKey)
-    : 'c';
+  // Read the pipeline from the URL once, on first render. Pipeline A is the final pipeline.
+  const [initialPipe] = useState<PipelineKey>(() =>
+    ['a', 'b', 'c'].includes(searchParams.get('pipeline') || '')
+      ? (searchParams.get('pipeline') as PipelineKey)
+      : 'a',
+  );
 
   const [pipelines, setPipelines] = useState<PipelineInfo[]>([]);
   const [selectedPipeline, setSelectedPipeline] = useState<PipelineKey>(initialPipe);
@@ -317,7 +320,7 @@ export function DemoPage() {
                     onClick={() => handlePipelineChange(key)}
                   >
                     Pipeline {key.toUpperCase()}
-                    {info?.is_tuned ? ' (tuned)' : ''}
+                    {key === 'a' ? ' (final)' : info?.is_tuned ? ' (tuned)' : ''}
                   </button>
                 );
               })}

@@ -229,7 +229,7 @@ def create_app(
     @app.post("/api/analyze")
     async def analyze(
         image: UploadFile = File(...),
-        pipeline: str = Form("c"),
+        pipeline: str = Form("a"),
         annotation: UploadFile | None = File(None),
     ) -> dict[str, Any]:
         """Run Pipeline A, B, or C on an uploaded EL cell and return boxes and stages."""

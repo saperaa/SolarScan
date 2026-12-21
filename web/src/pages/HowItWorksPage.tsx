@@ -59,7 +59,7 @@ export function HowItWorksPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const initialPipe = ['a', 'b', 'c'].includes(searchParams.get('pipeline') || '')
     ? (searchParams.get('pipeline') as PipelineKey)
-    : 'c';
+    : 'a';
 
   const [pipelines, setPipelines] = useState<PipelineInfo[]>([]);
   const [pipelinesError, setPipelinesError] = useState<string | null>(null);
