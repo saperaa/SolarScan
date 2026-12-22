@@ -1,18 +1,98 @@
 name: CI
 
+# Lint, repository integrity, unit tests and an end-to-end smoke run of every config.
+# None of the jobs needs the PVEL-AD images: tests use synthetic arrays and the smoke run
+# draws its own EL-like cell. Run the same steps locally before pushing:
+#   flake8 src tests app .github/scripts
+#   python .github/scripts/repo_checks.py
+#   pytest
+#   python .github/scripts/smoke.py
+
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  PYTHON_VERSION: "3.12"
+  PYTHONUNBUFFERED: "1"
+  GRADIO_ANALYTICS_ENABLED: "False"
 
 jobs:
-  test:
+  lint:
+    name: Lint (flake8)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: ${{ env.PYTHON_VERSION }}
+      - run: pip install flake8==7.5.0
+      - run: flake8 src tests app .github/scripts
+
+  repo-checks:
+    name: Repository checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements.txt
       - run: pip install -r requirements.txt
-      - run: flake8 src tests
-      - run: pytest
+      - name: Locked splits, experiment log, no raw data, block diagrams
+        run: python .github/scripts/repo_checks.py
+
+  test:
+    name: Unit tests (pytest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - run: pip install -r requirements.txt
+      - run: pytest -ra --junitxml=pytest-report.xml
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pytest-report
+          path: pytest-report.xml
+          retention-days: 14
+
+  smoke:
+    name: Smoke run (every config, CLI + demo)
+    needs: [lint, test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - run: pip install -r requirements.txt
+      - run: python .github/scripts/smoke.py --out smoke-output
+      - name: Upload stage images
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-output
+          path: smoke-output/
+          retention-days: 7
