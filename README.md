@@ -141,7 +141,7 @@ Deliverables in `report/`: `report.pdf`, `SolarScan_Final_Presentation.pptx`,
 
 | Item | Evidence | Command |
 |------|----------|---------|
-| Unit tests with CI | 356 tests + flake8 in GitHub Actions on every push and pull request ([workflow](.github/workflows/ci.yml), [run history](https://github.com/saperaa/SolarScan/actions/workflows/ci.yml)) | `pytest -q` |
+| Unit tests with CI | 356 tests, flake8, repository checks and a smoke run of every config in GitHub Actions on every push and pull request ([workflow](.github/workflows/ci.yml), [run history](https://github.com/saperaa/SolarScan/actions/workflows/ci.yml)) | `pytest -q` |
 | Deployed public demo | https://solarscan-taupe.vercel.app (code on the `website` branch) | — |
 | Second dataset (ELPV, 2,624 cells) | `experiments/elpv_results.csv`; accuracy 0.69, F1 0.44, mono-Si precision 0.94 | `python -m src.generalization --elpv-dir <elpv>/src/elpv_dataset/data` |
 | Lossless compression of the output mask | `experiments/compression.json`: RLE ratio 51.2, RLE + Huffman 153.3 (3,150 dev masks) | `python -m src.compression --image-dir <trainval JPEGImages>` |

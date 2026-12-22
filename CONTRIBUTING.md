@@ -17,11 +17,16 @@ mark.
    ```
 3. Commit small, meaningful steps. Message format: `<area>: <what changed>`, e.g.
    `enhancement: add NumPy histogram equalization`.
-4. Run the checks before pushing:
+4. Run the checks before pushing (the same ones CI runs on every push and pull request):
    ```bash
-   flake8 src tests
+   flake8 src tests app .github/scripts
+   python .github/scripts/repo_checks.py
    pytest
+   python .github/scripts/smoke.py
    ```
+   `repo_checks.py` fails if the locked splits change, the experiment log is malformed,
+   raw data is committed or a block diagram is out of date with its config; `smoke.py`
+   runs every config through `src.run_pipeline` and the demo app on a synthetic cell.
 5. Push and open a pull request into `main`.
 6. **A different member reviews and approves** the PR before it is merged. Never merge your
    own PR.
